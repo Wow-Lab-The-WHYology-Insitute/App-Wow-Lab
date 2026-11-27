@@ -227,13 +227,14 @@ rollback;
 -- ============================================================================
 -- Point 8 -- the class, UPDATE: every `*_by` column an app user can UPDATE is
 -- pinned to the updater by an UPDATE policy -- the "current state" form of
--- the rule (§19). An "act" column is not updatable at all (point 9). One
--- column waits on Mihai's decision and is listed BY NAME in `actual`, never
--- silently passed: user_org_roles.assigned_by (item 210).
+-- the rule (§19). An "act" column is not updatable at all (points 9, 14).
+-- The waiting list held user_org_roles.assigned_by until Mihai decided it
+-- (2026-11-27: an act, immutable, UPDATE revoked -- point 14). It stays as
+-- the mechanism: a column waiting on a decision is listed BY NAME in
+-- `actual`, never silently passed.
 -- ============================================================================
 begin;
   create temp table waiting (c text) on commit drop;
-  insert into waiting values ('user_org_roles.assigned_by');
   create temp table unpinned on commit drop as
   select cp.table_name || '.' || cp.column_name c
   from information_schema.column_privileges cp
@@ -246,7 +247,7 @@ begin;
   select 'every *_by column app users can UPDATE is pinned to the updater, or waits by name' as check_name,
     coalesce((select string_agg(c, ', ') from unpinned where c not in (select c from waiting)), 'none')
       || ' / waiting: ' || coalesce((select string_agg(c, ', ') from unpinned where c in (select c from waiting)), 'none') as actual,
-    'none / waiting: user_org_roles.assigned_by' as expected,
+    'none / waiting: none' as expected,
     not exists (select 1 from unpinned where c not in (select c from waiting)) as pass;
 rollback;
 
@@ -409,5 +410,100 @@ begin;
   end $$;
   select set_config('role', 'postgres', true);
   select 'SABOTAGE: a home city updated in someone else''s name is refused, same assertion as point 10, pin removed' as check_name,
+    (select v from r) as actual, 'refused 42501' as expected, (select v from r) = 'refused 42501' as pass;
+rollback;
+
+-- ============================================================================
+-- Point 14 -- user_org_roles is a record of ACTS (Mihai, 2026-11-27): an
+-- assignment is immutable for app users, and a new assignment is a NEW ROW.
+-- Two probes, both by an Organization Owner (holds org.members.manage) on a
+-- fixture assignment: changing its assigned_by, and changing its role in
+-- place (a re-assignment hidden inside the old act) -- each refused (42501).
+-- CONTROL: the same owner recording a new assignment as a new row, in their
+-- own name, is accepted. Against the schema before 202611270002 both probes
+-- were accepted: the table-wide UPDATE grant was in place, used by nothing.
+-- ============================================================================
+begin;
+  create temp table r (k text, v text) on commit drop;
+  grant all on r to authenticated;
+  select set_config('test.me', (select id::text from public.users where email = 'maxdigitalro@gmail.com'), true);
+  select set_config('test.other', (select id::text from public.users where email = 'test+finance-ops-a@wowlab.dev'), true);
+  select set_config('test.target', (select id::text from public.users where email = 'test+trainer-a@wowlab.dev'), true);
+  select set_config('test.org', (select id::text from public.organizations where slug = 'wow-lab'), true);
+  create temp table free_roles on commit drop as
+  select id, row_number() over (order by name) n from public.roles
+  where id not in (select role_id from public.user_org_roles
+                   where organization_id = current_setting('test.org')::uuid and user_id = current_setting('test.target')::uuid and role_id is not null);
+  select set_config('test.role1', (select id::text from free_roles where n = 1), true);
+  select set_config('test.role2', (select id::text from free_roles where n = 2), true);
+  select set_config('test.role3', (select id::text from free_roles where n = 3), true);
+  insert into public.user_org_roles (id, organization_id, user_id, role_id, assigned_by)
+  values ('77777777-0000-0000-0000-000000000f31', current_setting('test.org')::uuid, current_setting('test.target')::uuid,
+          current_setting('test.role1')::uuid, current_setting('test.me')::uuid);
+  select set_config('request.jwt.claims', json_build_object('sub', current_setting('test.me'), 'role', 'authenticated')::text, true);
+  select set_config('role', 'authenticated', true);
+  do $$
+  declare n int;
+  begin
+    update public.user_org_roles set assigned_by = current_setting('test.other')::uuid where id = '77777777-0000-0000-0000-000000000f31';
+    get diagnostics n = row_count;
+    insert into r values ('author', case when n = 1 then 'accepted' else 'no row' end);
+  exception when others then insert into r values ('author', 'refused ' || sqlstate);
+  end $$;
+  do $$
+  declare n int;
+  begin
+    update public.user_org_roles set role_id = current_setting('test.role2')::uuid where id = '77777777-0000-0000-0000-000000000f31';
+    get diagnostics n = row_count;
+    insert into r values ('role', case when n = 1 then 'accepted' else 'no row' end);
+  exception when others then insert into r values ('role', 'refused ' || sqlstate);
+  end $$;
+  do $$
+  begin
+    insert into public.user_org_roles (organization_id, user_id, role_id, assigned_by)
+    values (current_setting('test.org')::uuid, current_setting('test.target')::uuid, current_setting('test.role3')::uuid, current_setting('test.me')::uuid);
+    insert into r values ('control', 'accepted');
+  exception when others then insert into r values ('control', 'refused ' || sqlstate);
+  end $$;
+  select set_config('role', 'postgres', true);
+  select 'CONTROL: an owner recording a new assignment as a new row, in their own name, is accepted' as check_name,
+    (select v from r where k = 'control') as actual, 'accepted' as expected, (select v from r where k = 'control') = 'accepted' as pass
+  union all
+  select 'an owner changing an assignment''s assigned_by is refused (42501)',
+    (select v from r where k = 'author'), 'refused 42501', (select v from r where k = 'author') = 'refused 42501'
+  union all
+  select 'an owner changing an assignment''s role IN PLACE is refused (42501)',
+    (select v from r where k = 'role'), 'refused 42501', (select v from r where k = 'role') = 'refused 42501';
+rollback;
+
+-- ============================================================================
+-- Point 15 -- SABOTAGE for point 14: UPDATE on user_org_roles granted back.
+-- ============================================================================
+begin;
+  create temp table r (k text, v text) on commit drop;
+  grant all on r to authenticated;
+  grant update on public.user_org_roles to authenticated;
+  select set_config('test.me', (select id::text from public.users where email = 'maxdigitalro@gmail.com'), true);
+  select set_config('test.other', (select id::text from public.users where email = 'test+finance-ops-a@wowlab.dev'), true);
+  select set_config('test.target', (select id::text from public.users where email = 'test+trainer-a@wowlab.dev'), true);
+  select set_config('test.org', (select id::text from public.organizations where slug = 'wow-lab'), true);
+  insert into public.user_org_roles (id, organization_id, user_id, role_id, assigned_by)
+  values ('77777777-0000-0000-0000-000000000f32', current_setting('test.org')::uuid, current_setting('test.target')::uuid,
+          (select id from public.roles where id not in (select role_id from public.user_org_roles
+             where organization_id = current_setting('test.org')::uuid and user_id = current_setting('test.target')::uuid and role_id is not null)
+           order by name limit 1),
+          current_setting('test.me')::uuid);
+  select set_config('request.jwt.claims', json_build_object('sub', current_setting('test.me'), 'role', 'authenticated')::text, true);
+  select set_config('role', 'authenticated', true);
+  do $$
+  declare n int;
+  begin
+    update public.user_org_roles set assigned_by = current_setting('test.other')::uuid where id = '77777777-0000-0000-0000-000000000f32';
+    get diagnostics n = row_count;
+    insert into r values ('author', case when n = 1 then 'accepted' else 'no row' end);
+  exception when others then insert into r values ('author', 'refused ' || sqlstate);
+  end $$;
+  select set_config('role', 'postgres', true);
+  select 'SABOTAGE: an owner changing an assignment''s assigned_by is refused, same assertion as point 14, grant restored' as check_name,
     (select v from r) as actual, 'refused 42501' as expected, (select v from r) = 'refused 42501' as pass;
 rollback;
