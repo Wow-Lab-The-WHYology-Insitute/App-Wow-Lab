@@ -392,9 +392,21 @@ is in Romanian; code, comments, commits and this file are in English.
     `file_refs.uploaded_by` is immutable, and `trainer_home_cities.set_by` is pinned on UPDATE.
     - **The rule, now in §19:** a row that records an ACT gets an immutable `*_by`, and a new
       act is a new row. A row recording a current STATE gets "set last by".
-    - **`user_org_roles.assigned_by` on UPDATE:** measured (the app re-assigns by DELETE plus
-      INSERT through the service-role client, and the UPDATE grant is used by nothing).
-      Mihai's to decide.
+    - **`user_org_roles`, BUILT (`202611270002`):** immutable for app users, with the UPDATE
+      grant revoked. A role change is DELETE plus a new row.
+    - **Role changes through `/admin/users` (service-role):** `row_history` has a NULL actor.
+      The real actor is only in `audit_log`, written separately with its error ignored. Item 210
+      reports the options, and nothing is built:
+      - `set_config`: impossible across separate requests;
+      - a header read only for `service_role`: the actor is asserted, not verified;
+      - a DEFINER RPC: atomic, with the real actor.
+    - **§23 has two species of NULL now.** A NULL with no reason beside the write is a defect,
+      never §23.
+  - **Suite TransportError (2026-11-27):** NOT a rate limit (no 429; ~10 calls a minute
+    against 120). It is a window of about 15 minutes in which CLI calls hang 90–600 s.
+    - **Proposed, not built:** an `INFRA: did not run` verdict class, distinct from FAILED,
+      with a retry only for that class. Until then, a block that ERRORS at login is NOT a pass;
+      rerun it and say that you did.
   - **Documentation, recognised as such:** §17, §17b and §21. §17's stale example is entry 1 of
     the re-reading log at the end of `DATABASE_CONVENTIONS.md`.
 - **Item 211, MEASURED 2026-11-27 — a reminder to trainers. Nothing built.**

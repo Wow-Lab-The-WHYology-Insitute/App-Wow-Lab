@@ -7329,8 +7329,8 @@ see the sums item 136 above added.
 |---|---|---|---|---|
 | `test+finance-ops-a@wowlab.dev` | Finance Operations | 2026-07-09 | — (`seed.sql`) | **No** |
 | `test+owner-a@wowlab.dev` | Organization Owner | 2026-07-09 | — (`seed.sql`) | **No** |
-| `test+ui-finance-ops@wowlab.dev` | Finance Operations | 2026-08-10 | — (`seed.sql`) | **Yes** |
-| `test+ui-owner@wowlab.dev` | Organization Owner | 2026-08-11 | — (`seed.sql`) | **Yes** |
+| `test+ui-finance-ops@wowlab.dev` | Finance Operations | 2026-08-10 | — (`seed.sql`; **corrected in item 210 below**: not `seed.sql`, an uncommitted path) | **Yes** |
+| `test+ui-owner@wowlab.dev` | Organization Owner | 2026-08-11 | — (`seed.sql`; **corrected in item 210 below**) | **Yes** |
 | `maxdigitalro+finops@gmail.com` | Finance Operations | 2026-08-05 | `maxdigitalro@gmail.com` | **Yes** |
 | `maxdigitalro+master@gmail.com` | Organization Owner | 2026-08-05 | `maxdigitalro@gmail.com` | **Yes** |
 
@@ -12323,7 +12323,7 @@ closes too).
 §26, §27.
 
 ---
-### 210. Which conventions leave something that runs, and which are only reminders — §17–§27, REPORT, nothing built
+### 210. Which conventions leave something that runs, and which are only reminders — §17–§27. §27 check and §19 pins BUILT 2026-11-27 (`202611270001`, `202611270002`); role-author options and the suite's INFRA verdict reported, not built
 
 **The test (Mihai, 2026-11-26, from §27's count):** a convention that works leaves an ARTIFACT
 that runs, not an intention. Each convention was checked for what it leaves that fails without
@@ -12501,13 +12501,185 @@ right id" is true, but only one of them is covered by the new pin.
     `handle_deleted_auth_user` (DEFINER) would be unaffected.
   - **Not done:** Mihai decides.
 - **Two side findings, reported:**
-  - **Every role change made in `/admin/users` writes `row_history` with a NULL actor** (46 of 46
-    deletes). The service-role client carries no `auth.uid()`. The real actor survives only in
-    the new rows' `assigned_by` and in `audit_log`. That is §23's state, without §23's
-    documentation.
-  - **21 of the 84 rows have `assigned_by` NULL.** Their origin was not traced this round.
+  - **Every role change made in `/admin/users` writes `row_history` with a NULL actor.** The
+    service-role client carries no `auth.uid()`. The real actor survives only in the new rows'
+    `assigned_by` and in `audit_log`. That is §23's state, without §23's documentation.
+    - **CORRECTED 2026-11-27:** first written "46 of 46 deletes" here, as if all 46 came from
+      `/admin/users`. They do not; the breakdown is under "Round 14" below.
+    - The report to Mihai also left `audit_log` out. His next premise ("nici impus de baza, nici
+      inregistrat") came from that omission.
+  - **21 of the 84 rows have `assigned_by` NULL.** Traced in "Round 14" below.
 
-**Blocked on:** Mihai, for `user_org_roles.assigned_by` (the measurement above). **Lives in:** `docs/DATABASE_CONVENTIONS.md` §17–§27 (§27 carries the general
+**Round 14, 2026-11-27 — the author of a role assignment. MEASURED; options reported, nothing
+built on this part.**
+
+**The 46 NULL-actor deletes are not one species.** Matched one by one to `audit_log` and to the
+writers' code:
+
+| Where from | Rows | Real actor recorded? |
+|---|---|---|
+| `/admin/users` → `editRoles` (7 saves, 08-05 → 10-29) | 22 | **yes, all 7 saves**: `audit_log` `user.roles_updated`, same second, with `actor_user_id` |
+| deletion of an auth account (`handle_deleted_auth_user`, test accounts only) | 10 | the deletion itself is recorded nowhere |
+| development tests of the remove-role fix, 2026-08-05 14:59–15:25 UTC (`maxdigitalro+trainer`, around `20260805152356`) | 8 | no |
+| migrations `202610160002` / `202610160003`, 2026-10-16 13:09:45 | 4 | no (a migration; the header gives the reason for the change, not for the NULL) |
+| `wow-lab-test-b`, 2026-09-15 (a test fixture) | 1 | no |
+| the 2026-08-12 cascade check (a test account) | 1 | yes, its own `test.cascade_check` event |
+
+**So Mihai's premise is half right.**
+- **What is true:** the database neither imposes nor records the author. `row_history` has NULL
+  for every one of them.
+- **What is not true:** "not recorded" in general. The application records the actor in
+  `audit_log` on every save it makes: 7 of 7, and `user.invited` 26 of 26.
+- **Why that is still weak:**
+  - **It is three separate requests.** `editRoles` sends DELETE, then INSERT, then the
+    `audit_log` insert.
+  - **The `audit_log` insert's error is never checked.**
+  - **Nothing ties the event to the history row.**
+  - **A failure between DELETE and INSERT strips the person of every role.** It also removes
+    their membership. Nothing undoes it.
+
+**What `/admin/users` sets today.**
+- **`assigned_by`:** set explicitly to `check.actorUserId` on all 3 inserts (`inviteUser`,
+  `editRoles` with roles, `editRoles` with none). It is not left to a default; the column has no
+  default.
+- **`check.actorUserId`:** `auth.getUser()` on the caller's own session, after
+  `checkCapability('org.members.manage')`.
+- **Service-role use in the whole application:** only in `/admin/users` (6 calls in `actions.ts`,
+  1 in `page.tsx`).
+
+**Can the real author reach `row_history` on the service-role path?**
+- **(a) `set_config` before the write: NO, not through the client.**
+  - Each supabase-js call is its own PostgREST request, in its own transaction. A
+    transaction-local setting is gone before the DELETE runs.
+  - A session-level setting would leak into the next request served on that pooled connection,
+    which could be another user's.
+  - (a) is possible only if the setting and the write run in ONE function call, and that is (c).
+- **(b) An explicit parameter as a request header: YES, technically.**
+  - PostgREST exposes request headers to the transaction (`current_setting('request.headers')`).
+    `row_history_capture` could read, say, `x-wowlab-actor`, but only when the JWT role is
+    `service_role`.
+  - **It must NOT be read through `app.current_user_id()`.** That would change every RLS decision.
+  - **Cost:** small (the trigger, plus one header on the service-role client).
+  - **What it buys:** an actor ASSERTED by application code. The database still verifies
+    nothing, which is today's trust in `assigned_by`, moved into history.
+  - **What it does not fix:** the three requests are still not atomic.
+- **(c) A SECURITY DEFINER RPC with its own check, like the other DEFINER functions: YES, and it
+  fixes the most.** There are 13 DEFINER `app.rpc_*` functions; counted, the same number Mihai
+  gave.
+  - **How it works:** `app.rpc_set_member_roles(org, user, role_ids[])`, called with the CALLER's
+    client.
+    - It runs the INSERT policy's own predicate itself (`is_platform_owner()` or
+      `has_capability('org.members.manage', org)`).
+    - DELETE, INSERT (`assigned_by = auth.uid()`) and the `audit_log` row happen in one
+      transaction.
+  - **What it gives:**
+    - `row_history`'s actor is real, by the same trigger, with no new code there.
+    - The three writes succeed or fail together.
+    - `editRoles` no longer needs service-role at all.
+  - **What it costs:**
+    - The function, its test, and `editRoles` rewritten to call it.
+    - `inviteUser` still needs service-role for `auth.admin.inviteUserByEmail`, which the
+      database cannot do. Only its role insert would move to the RPC, after the invite; the
+      account creation stays outside any transaction.
+    - Whether authenticated keeps direct INSERT/DELETE on `user_org_roles` afterwards is a
+      separate decision. Removing it would make the RPC the only path.
+  - **Not checked, named:** nothing today stops removing the last Organization Owner. An RPC is
+    where that check would live, if wanted.
+- **Linked to §23:** the 22 are the INCIDENTAL species, a defect of the path, not §23's
+  deliberate NULL. The difference is now written in §23 itself.
+
+**The 21 rows with `assigned_by` NULL: every one traced. None comes from an unknown production
+path.**
+
+| Writer | Rows | When | Reason for the NULL |
+|---|---|---|---|
+| `supabase/seed.sql` (column not in the insert) | 8 | 2026-07-09 10:50:08 | none written |
+| `scripts/bootstrap-first-admin.ts` (`maxdigitalro@gmail.com`, Organization Owner) | 1 | 2026-07-13 | **written beside the insert:** "no human admin performed this; it was the bootstrap script" |
+| migration `202608100005` (`contract-admin-a`, `sales-a`) | 2 | 2026-08-10 | none |
+| migration `202608130004` (`trainer-b`) | 1 | 2026-08-13 | none |
+| migration `202610160002` (role-less placeholders, `ui-owner`, `ui-finance-ops`) | 2 | 2026-10-16 | none |
+| migration `202610160005`: **Cătălina Moale's Trainer role, a REAL person** | 1 | 2026-10-16 17:38:51 | **none**: `values (..., null)` with no word on why |
+| **NO WRITER IN THE REPO:** 6 `test+ui-*` fixtures (`ui-trainer`, `ui-sales`, `ui-ops`, `ui-contract-admin`, `ui-org-b`, `ui-finance-admin`) | 6 | 2026-08-10 → 08-13 | — |
+
+- **The six with no writer.**
+  - **What they are:** each auth account was created 1–14 seconds before its role row. These are
+    the live-verification fixtures of `docs/progress.md` (around entries 54–56: "6 `test+ui-*`
+    create azi").
+  - **How they were written:** by a one-off script or SQL that was never committed. That is a
+    second write path that existed and left no code.
+  - **Why it is not a production path:** test accounts only, and nothing since 2026-08-13.
+- **Item 137 above is wrong here.** Its table attributes `test+ui-finance-ops` and `test+ui-owner`
+  to "`seed.sql`", but `seed.sql` contains no `test+ui-` account. Their current rows are
+  `202610160002`'s placeholders, and the originals came from the uncommitted path.
+
+**`assigned_by` DECIDED and BUILT, 2026-11-27 (`202611270002`).** Mihai: "assigned_by: IMUABIL,
+cu UPDATE retras."
+- **The whole table-wide UPDATE grant is revoked from `authenticated`.** Removing only the column
+  would leave `role_id` editable in place, which is a new assignment hidden inside the old act.
+- **The UPDATE policy is kept and commented as INERT,** not dropped, because dropping was not
+  asked.
+- **`handle_deleted_auth_user`** (DEFINER) and service-role are unaffected.
+- **Test:** `actor_pinned_to_caller.sql`, points 8, 14 and 15.
+  - **Point 8:** the waiting list is empty, and the mechanism is kept.
+  - **Point 14:** two probes and one control.
+  - **Point 15:** the SABOTAGE.
+- **Against the live schema, before the migration:** point 8 listed the column, and both probes
+  were ACCEPTED. Induced: an Organization Owner could rewrite who gave a role, and could change
+  the role in place. The control passed.
+- **With the migration:** both probes refused 42501, the control accepted, and the SABOTAGE flips.
+- **Suite after applying it:** 662 passed, 0 failed, **0 block errors**, 37 files. The §27 line is
+  unchanged: 42 baseline-checked, 1 declared none.
+
+**The TransportError of 2026-11-27: NOT a rate limit, and NOT a property of the file. Measured;
+nothing built (Mihai's retry was conditional on a rate limit).**
+- **Logins per file:** one `supabase db query` per block, and so one temporary login role per
+  block (`POST /v1/projects/{ref}/cli/login-role`).
+  - `cross_org_write_isolation.sql` has 15 blocks. It is NOT the largest file:
+    `pay_input_delete_guard.sql` has 18. The suite has 199 blocks in all.
+  - The failing blocks were 5–11, with 1–4 and 12–15 passing in the same run: a window in time,
+    not the file.
+- **The documented limit:** 120 requests per minute, per user, per endpoint (Management API
+  reference). When it is exceeded, the API returns HTTP 429.
+  - **The CLI reports that as a DIFFERENT error.** The binary has `LoginRoleStatusError`
+    ("unexpected login role status 429") beside `LoginRoleNetworkError` ("failed to initialise
+    login role: TransportError").
+  - **What the suite got was the network one:** no HTTP answer at all.
+- **The suite's real rate:** 4–7 s per block, about 8–13 calls a minute. That is a tenth of the
+  limit.
+- **Reproduced: the file alone, 3 times in a row, 45 calls.**
+  - **Iteration 1:** blocks 1–11 passed in 85 s. Blocks 12–14 then HUNG 92–112 s each and ended
+    in `LoginRoleNetworkError`. Block 15 hung 603 s and ended in `ConnectTempRoleError` (the role
+    was created; the connection with it timed out).
+  - **Iterations 2 and 3:** 30 of 30, at the same rate as iteration 1.
+  - **The failure window:** 16:27:42 → 16:42:55 UTC.
+- **During the window:**
+  - **The CLI process held one ESTABLISHED connection** to `api.supabase.com`, with no answer
+    on it.
+  - **Fresh unauthenticated `curl` calls to the same host, on both of its IPs, answered in
+    0.2–1.6 s.**
+  - **The machine's network** is `172.20.10.7/28`, gateway `172.20.10.1`. That is the range an
+    iPhone hotspot uses. This is an inference from the address, not a measurement of the link.
+  - **The Supabase status page** lists nothing for 2026-11-27 (checked 16:50 UTC). The last
+    incident is 2026-11-26, "Delays and Errors in ... Management API", resolved.
+- **What remains unmeasured, named:** whether the window was this network or the API side. An
+  authenticated request during the window would have told them apart, and none was made (no
+  token handled in this session).
+- **So the lock held, and there is a second cause.** Calls hang for minutes inside a time window.
+  - **A block-level retry with a few seconds of backoff would not have bridged it.** The window
+    lasted 15 minutes.
+  - **The suite has no timeout of its own** (`execFileSync` without `timeout`). One block can
+    hold the run for 10 minutes.
+- **Proposed, not built (Mihai decides):**
+  1. **A separate verdict class.** A block whose CLI error is `LoginRole*` or
+     `ConnectTempRole*` NEVER RAN: the error comes before any SQL, so the BEGIN/ROLLBACK was
+     never reached. It is reported as `INFRA: did not run`, never as FAILED and never as
+     passed. The suite exits with its own code, not 0 and not 1.
+  2. **Then a retry ONLY for that class**, per block, with timeouts. The rerun count is printed
+     on every run, as §27's "declared none" is.
+  3. **Its own test, a SABOTAGE first:** an assertion failure must NEVER be retried.
+
+**Blocked on:** nothing for `assigned_by` (built). Mihai, for the role-author options (a/b/c above)
+and for the suite's infrastructure verdict (1–3). **Lives in:** `docs/DATABASE_CONVENTIONS.md` §17–§27 (§27 carries the general
 consequence and the check; §19 the pending test; the re-reading log at the end), item 147 above
 (the stale §17 example), `scripts/test_controls_check.ts`, `scripts/run_rls_suite.ts`.
 

@@ -549,7 +549,13 @@ did the second through a live code path, measured 2026-11-16, before this was wr
   - **Both classes:** a `*_by` column not yet written fails until pinned.
   - **The functions that write a `*_by` column:** a closed, registered list.
   - **Induced probes:** each with its control and its SABOTAGE.
-- **Waiting by name:** `user_org_roles.assigned_by` on UPDATE, Mihai's to decide.
+- **`user_org_roles.assigned_by`, decided the same day (Mihai):** a role assignment is an ACT.
+  `202611270002` revokes the whole UPDATE grant from app users. Changing `role_id` in place
+  would be a new assignment hidden inside the old act. Test points 14 and 15; the waiting list
+  is empty.
+- **What the database still cannot see:** `/admin/users` writes roles through `service_role`.
+  RLS and grants never apply there, so the author on that path rests on application code
+  (`OPEN_ITEMS.md` item 210, round 14: the options, and §23's two species of NULL).
 
 **Lives in:** `OPEN_ITEMS.md` items 152, 157, 159 and 199; §17 (the general form — a correct decision
 with a wrong reason); `supabase/migrations/202610200007_correct_cancellation_actor.sql`.
@@ -830,6 +836,28 @@ from context.
 (a real, non-test, capability-holding account for Mihai existed and was not used — corrected same
 day after being first written with the wrong premise; the NULL this convention documents stays
 correct regardless of which account a future correction chooses to use instead).
+
+**Two species of NULL, and only one is §23's (Mihai, 2026-11-27, item 210).** Without this
+paragraph, §23 becomes the excuse for every missing author.
+
+| | DELIBERATE (§23) | INCIDENTAL (not §23) |
+|---|---|---|
+| **Example** | `202610300008`'s 2 rows | the role changes made through `/admin/users`: 22 `user_org_roles` deletes from 7 saves |
+| **Was a real person behind the act?** | yes, and naming anyone in `row_history` would have named the wrong one | yes, a known one, in the same request |
+| **Why NULL?** | chosen: no account could be named truthfully | mechanism: the service-role client carries no `auth.uid()` |
+| **Where the reason is** | in the migration's header, beside the write, and checked by its assertion block | nowhere; it was found by measuring, 2026-11-27 |
+| **Is the actor recoverable?** | no, by design | yes, from the app's `audit_log` row written seconds later. But it is a separate write, its error is ignored, and nothing ties it to the history row |
+
+- **The test:** a NULL qualifies as §23's only if the writing code or migration says, beside the
+  write, that no one is named on purpose, and why.
+- **A NULL produced because the write path had no way to carry the actor is a DEFECT of that
+  path.** It is reported as one, not filed under §23. That holds even when the real actor can be
+  reconstructed from elsewhere.
+- **The same split applies to `*_by` columns** (item 210's 21 NULL `assigned_by` rows).
+  - `scripts/bootstrap-first-admin.ts` writes its NULL with the reason beside it ("no human admin
+    performed this"): deliberate.
+  - `202610160005` writes a NULL `assigned_by` on a real trainer's role with no reason anywhere:
+    incidental, written by a migration.
 
 ## 24. Prove reproducibility by inducing the mutation, not by reasoning about the schema
 
