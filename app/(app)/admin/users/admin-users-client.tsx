@@ -7,6 +7,7 @@ import {
   disableAccess,
   enableAccess,
   resendInvitation,
+  type ActionError,
 } from "./actions";
 import { useTranslations } from "@/lib/i18n";
 import { adminUsersDict } from "./i18n";
@@ -78,6 +79,9 @@ export function AdminUsersClient({
 }) {
   const t = useTranslations(adminUsersDict);
   const [error, setError] = useState<string | null>(null);
+  // A refusal actions.ts wrote itself is shown in the reader's language; a
+  // message from Auth or the database is shown as it came.
+  const messageOf = (r: ActionError) => (r.errorKey ? t(r.errorKey, r.errorVars) : r.error);
   const [isPending, startTransition] = useTransition();
 
   // Lifted out of the row/card so the desktop table and the mobile card
@@ -113,7 +117,7 @@ export function AdminUsersClient({
     startTransition(async () => {
       try {
         const result = await editRoles(orgId, member.userId, roleIds);
-        if (!result.ok) setError(result.error);
+        if (!result.ok) setError(messageOf(result));
         else setEditingUserId(null);
       } catch {
         setError(t("network_error"));
@@ -129,7 +133,7 @@ export function AdminUsersClient({
           member.status === "disabled"
             ? await enableAccess(orgId, member.userId)
             : await disableAccess(orgId, member.userId);
-        if (!result.ok) setError(result.error);
+        if (!result.ok) setError(messageOf(result));
       } catch {
         setError(t("network_error"));
       }
@@ -141,7 +145,7 @@ export function AdminUsersClient({
     startTransition(async () => {
       try {
         const result = await resendInvitation(orgId, member.userId);
-        if (!result.ok) setError(result.error);
+        if (!result.ok) setError(messageOf(result));
       } catch {
         setError(t("network_error"));
       }
@@ -186,7 +190,7 @@ export function AdminUsersClient({
           startTransition(async () => {
             try {
               const result = await inviteUser(orgId, email, roleIds, firstName, lastName, phone, isTestAccount);
-              if (!result.ok) setError(result.error);
+              if (!result.ok) setError(messageOf(result));
             } catch {
               setError(t("network_error"));
             }

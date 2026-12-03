@@ -68,6 +68,23 @@ export const adminUsersDict: Dictionary = {
     en: "The change was not saved. Check your connection and try again.",
     ro: "Modificarea nu a fost salvată. Verifică conexiunea și încearcă din nou.",
   },
+  // Refusals written by actions.ts (errorKey), shown in the reader's
+  // language. Never a capability key: it means nothing to the reader.
+  error_not_signed_in: { en: "Not signed in.", ro: "Nu ești autentificat." },
+  error_no_permission: {
+    en: "You don't have the right to manage this organization's members.",
+    ro: "Nu ai dreptul să administrezi membrii acestei organizații.",
+  },
+  error_email_and_role_required: {
+    en: "Email and at least one role are required.",
+    ro: "Sunt necesare adresa de email și cel puțin un rol.",
+  },
+  error_invite_failed: { en: "The invitation failed.", ro: "Invitația nu a putut fi trimisă." },
+  error_user_not_found: { en: "User not found.", ro: "Utilizatorul nu a fost găsit." },
+  error_roles_not_saved: {
+    en: "The roles were not saved ({{code}}).",
+    ro: "Rolurile nu au fost salvate ({{code}}).",
+  },
   no_roles: { en: "(no roles)", ro: "(fără roluri)" },
   // Lowercase inline row action, distinct from edit_roles_button's
   // capitalized mobile-card button -- same distinction as

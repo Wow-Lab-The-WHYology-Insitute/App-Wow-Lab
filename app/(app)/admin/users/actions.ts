@@ -5,7 +5,24 @@ import { createClient } from "@/lib/supabase/server";
 import { createServiceRoleClient } from "@/lib/supabase-admin";
 import { checkCapability } from "@/lib/capabilities";
 
-export type ActionResult = { ok: true } | { ok: false; error: string };
+// A refusal this file writes itself carries `errorKey`, and the screen shows
+// it in the reader's language (adminUsersDict). `error` stays as the English
+// fallback. A message passed through from Auth or the database has no key:
+// it is shown as it came, untranslated.
+export type AdminUsersErrorKey =
+  | "error_not_signed_in"
+  | "error_no_permission"
+  | "error_email_and_role_required"
+  | "error_invite_failed"
+  | "error_user_not_found"
+  | "error_roles_not_saved";
+export type ActionError = { error: string; errorKey?: AdminUsersErrorKey; errorVars?: Record<string, string> };
+export type ActionResult = { ok: true } | ({ ok: false } & ActionError);
+
+const NO_PERMISSION: ActionError = {
+  error: "You don't have the right to manage this organization's members.",
+  errorKey: "error_no_permission",
+};
 
 const MEMBERS_MANAGE = "org.members.manage";
 
@@ -17,20 +34,20 @@ const MEMBERS_MANAGE = "org.members.manage";
  */
 async function assertCanManageOrg(
   orgId: string,
-): Promise<{ actorUserId: string } | { error: string }> {
+): Promise<{ actorUserId: string } | ActionError> {
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
 
   if (!user) {
-    return { error: "Not signed in." };
+    return { error: "Not signed in.", errorKey: "error_not_signed_in" };
   }
 
   const allowed = await checkCapability(supabase, MEMBERS_MANAGE, orgId);
 
   if (!allowed) {
-    return { error: "You don't have permission to manage this organization." };
+    return NO_PERMISSION;
   }
 
   return { actorUserId: user.id };
@@ -66,10 +83,10 @@ export async function inviteUser(
   isTestAccount: boolean,
 ): Promise<ActionResult> {
   const check = await assertCanManageOrg(orgId);
-  if ("error" in check) return { ok: false, error: check.error };
+  if ("error" in check) return { ok: false, ...check };
 
   if (!email || roleIds.length === 0) {
-    return { ok: false, error: "Email and at least one role are required." };
+    return { ok: false, error: "Email and at least one role are required.", errorKey: "error_email_and_role_required" };
   }
 
   // SERVICE_ROLE — privileged, dev-review-required, only reached after the
@@ -96,7 +113,7 @@ export async function inviteUser(
   });
 
   if (error || !data.user) {
-    return { ok: false, error: error?.message ?? "Invite failed." };
+    return error ? { ok: false, error: error.message } : { ok: false, error: "Invite failed.", errorKey: "error_invite_failed" };
   }
 
   // is_test_account: an explicit choice on the form, not inferred from the
@@ -130,7 +147,7 @@ export async function inviteUser(
   // an account with no membership -- reported on the form, not hidden.
   const rolesError = await setMemberRoles(orgId, data.user.id, roleIds, "user.invited");
   if (rolesError) {
-    return { ok: false, error: rolesError };
+    return { ok: false, ...rolesError };
   }
 
   revalidatePath("/admin/users");
@@ -142,14 +159,14 @@ export async function inviteUser(
  * app.rpc_set_member_roles (202612030001), called with the CALLER's session:
  * DELETE + INSERT + audit_log in one transaction, and the author is the
  * verified JWT subject -- in assigned_by, audit_log and row_history alike.
- * Returns null on success, or an error message.
+ * Returns null on success, or the error.
  */
 async function setMemberRoles(
   orgId: string,
   targetUserId: string,
   roleIds: string[],
   event: "user.roles_updated" | "user.invited",
-): Promise<string | null> {
+): Promise<ActionError | null> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("rpc_set_member_roles", {
     p_organization_id: orgId,
@@ -157,11 +174,11 @@ async function setMemberRoles(
     p_role_ids: roleIds,
     p_event: event,
   });
-  if (error) return error.message;
+  if (error) return { error: error.message };
   if (data !== "ok") {
     return data === "not_permitted"
-      ? "You don't have permission to manage this organization."
-      : `Could not save roles (${String(data)}).`;
+      ? NO_PERMISSION
+      : { error: `Could not save roles (${String(data)}).`, errorKey: "error_roles_not_saved", errorVars: { code: String(data) } };
   }
   return null;
 }
@@ -171,7 +188,7 @@ export async function resendInvitation(
   targetUserId: string,
 ): Promise<ActionResult> {
   const check = await assertCanManageOrg(orgId);
-  if ("error" in check) return { ok: false, error: check.error };
+  if ("error" in check) return { ok: false, ...check };
 
   // SERVICE_ROLE — privileged, dev-review-required, only reached after the
   // capability check above.
@@ -202,7 +219,7 @@ export async function resendInvitation(
     .single();
 
   if (targetError || !target) {
-    return { ok: false, error: targetError?.message ?? "User not found." };
+    return targetError ? { ok: false, error: targetError.message } : { ok: false, error: "User not found.", errorKey: "error_user_not_found" };
   }
 
   const { error } = await admin.auth.signInWithOtp({
@@ -235,7 +252,7 @@ export async function editRoles(
   roleIds: string[],
 ): Promise<ActionResult> {
   const check = await assertCanManageOrg(orgId);
-  if ("error" in check) return { ok: false, error: check.error };
+  if ("error" in check) return { ok: false, ...check };
 
   // No service-role here any more (item 210, 202612030001). The function
   // does delete-then-reinsert in ONE transaction: an empty set keeps the
@@ -244,7 +261,7 @@ export async function editRoles(
   // the caller's verified session, not a value this code passes.
   const rolesError = await setMemberRoles(orgId, targetUserId, roleIds, "user.roles_updated");
   if (rolesError) {
-    return { ok: false, error: rolesError };
+    return { ok: false, ...rolesError };
   }
 
   revalidatePath("/admin/users");
@@ -256,7 +273,7 @@ export async function disableAccess(
   targetUserId: string,
 ): Promise<ActionResult> {
   const check = await assertCanManageOrg(orgId);
-  if ("error" in check) return { ok: false, error: check.error };
+  if ("error" in check) return { ok: false, ...check };
 
   // SERVICE_ROLE — privileged, dev-review-required, only reached after the
   // capability check above.
@@ -307,7 +324,7 @@ export async function enableAccess(
   targetUserId: string,
 ): Promise<ActionResult> {
   const check = await assertCanManageOrg(orgId);
-  if ("error" in check) return { ok: false, error: check.error };
+  if ("error" in check) return { ok: false, ...check };
 
   // SERVICE_ROLE — privileged, dev-review-required, only reached after the
   // capability check above. Deliberately does NOT touch user_org_roles —

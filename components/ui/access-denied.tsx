@@ -32,8 +32,8 @@ const accessDeniedDict: Dictionary = {
     ro: "Furnizorul nu a fost găsit sau nu este vizibil pentru rolul tău.",
   },
   access_denied_no_capability: {
-    en: "You don't have org.members.manage in any organization.",
-    ro: "Nu deții org.members.manage în nicio organizație.",
+    en: "You don't have the right to manage members in any organization.",
+    ro: "Nu ai dreptul să administrezi membrii în nicio organizație.",
   },
   access_denied_no_finance_capability: {
     en: "You don't have finance.operations.* or finance.reporting.* in any organization.",
