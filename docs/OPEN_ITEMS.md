@@ -8935,7 +8935,11 @@ The four rows are: Avenor 15:15 and 16:15 (Cătălina), Deutsche Schule 15:30 an
 **Lives in:** the "Readiness before invitation" decision above (the four conditions Mihai's own phone check is against); `lib/landing.ts` (the rule, and why it is right for her); `app/(app)/my-work/page.tsx` (`unconfirmedCount`, the number that already exists); `app/(app)/shell-chrome.tsx` (one candidate placement); `app/(app)/groups/[id]/group-detail-client.tsx` (the `to confirm` bucket, placed first for this day); items 160 and 161 above, and item 164 below.
 
 ---
-### 164. 348 tests, 22 conventions, and the step that failed was the one with no mechanism — a person telling two people
+### 164. 348 tests, 22 conventions, and the step that failed was the one with no mechanism — a person telling two people — POSTPONED UNTIL AFTER THE TRIALS (2026-12-03, item 212 below)
+
+**POSTPONED 2026-12-03, not deleted (item 212 below):** no adoption step is planned until the trials
+are over. Item 212 is itself a step of this shape: a human decision that nothing in the
+application enforces.
 
 2026-10-26. Observed by Mihai when the 28 October plan did not happen. **Nothing is built for this.** It is recorded because the shape will recur, and because naming it is the only intervention that was asked for.
 
@@ -11899,6 +11903,12 @@ really was there (it is why that category pays).
   confirmation belongs to the allocation, not to the session.** On a swap it stays in
   `row_history` as what was said, and only stops being attached to a live allocation.
 
+**THE REASON CHANGED 2026-12-03 (item 212 below), the decisions did not.** This item stays to be fixed:
+the Confirm button on cancelled workshops, and a confirmation that passes to another trainer.
+- **The reason is no longer** "a trainer may get it wrong tomorrow."
+- **It is now:** it has to be correct BEFORE anyone comes in, because trainers do not come in
+  until the trials are over.
+
 **Order:** after item 196's guard (Mihai's order: 198 alone first, then the guard, then the
 sanctioned path).
 
@@ -12726,7 +12736,7 @@ with its own gate, called with the CALLER's session.
   requires.
 - **Not changed, named:**
   - `authenticated` keeps direct INSERT on `user_org_roles` (pinned). Making the RPC the only
-    path is a separate decision.
+    path is a separate decision. **Decided and revoked in round 16 below (`202612030002`).**
   - An invite whose role call fails leaves an account with no membership. It is shown on the
     form, not hidden.
   - Nothing stops removing the last Organization Owner.
@@ -12774,13 +12784,85 @@ the suite ONCE from a different network, not the `172.20.10.x` hotspot range.
 - **If it does:** the cause is Supabase's side. Check status.supabase.com for the same minutes,
   and keep the CLI error codes and times (the runner now prints both for every retry).
 
-**Blocked on:** nothing on this item's built parts. Open, named: whether `/admin/users`' direct
-INSERT grant is revoked so the RPC is the only path (Mihai). **Lives in:** `docs/DATABASE_CONVENTIONS.md` §17–§27 (§27 carries the general
+**Round 16, 2026-12-03 — the RPC is the ONLY write path to `user_org_roles`. BUILT
+(`202612030002`).** Mihai: "DA, dar masoara intii." Two write paths to one table mean the RPC's
+guarantees (one transaction, the verified author, the audit row) can be walked around by anyone
+holding `org.members.manage`: §22 applied to writes, a protection counts only if it is the only
+door.
+- **Measured first: who used the direct INSERT as an app user?**
+  - **Application code: nothing, ever.** `/admin/users` wrote through service-role from
+    2026-07-13 (`11ad93d`) until `9e2dfbb`, and through the RPC since.
+  - **Scripts** (account creation, Test Org B seeding): service-role, which keeps its grant.
+  - **Migrations and `seed.sql`:** `postgres`, unaffected.
+  - **Tests: three blocks wrote as `authenticated`.** All three were reworked in the same commit:
+    - `rls_ws_d_write.sql` block 1: the owner's positive path is now the RPC.
+    - `rls_ws_d_write.sql` block 6: the SABOTAGE now removes both layers (grant restored, policy
+      forced to true). With only the policy forced, the insert is still refused by the missing
+      grant.
+    - `actor_pinned_to_caller.sql` point 14: the control is now the RPC, and it also checks
+      `assigned_by`.
+    - Two more (`capability_liveness.sql`, `grid_correction.sql`) insert as `postgres` and are
+      unaffected.
+  - **Other verbs:** `authenticated` already held no UPDATE (`202611270002`) and never held
+    DELETE. **It now holds SELECT only.**
+- **The INSERT policy stays, commented INERT,** like the UPDATE policy in `202611270002`. It still
+  states the predicate the RPC's own gate copies.
+- **Test: `member_roles_rpc.sql` points 10 and 11, written first, run failing against the live
+  schema** (the direct insert was accepted; the grant read `INSERT,SELECT`).
+  - **Point 10:** an Organization Owner's direct insert in their own name, which satisfies the
+    policy, is refused (42501). The control in the block: the same owner adding the same role
+    through the RPC gets `ok`. The catalog check: `authenticated` holds `SELECT` and nothing else.
+  - **Point 11, SABOTAGE:** INSERT granted back, and the direct insert gets through. It flips.
+  - **The 48-hour writes gate before applying:** 0 writes by anyone.
+  - **Suite after it:** "688 passed, 0 failed, 0 block error(s), 0 timed out, 0 DID NOT RUN
+    (infrastructure), 0 retried, across 38 files. Suite PASSED."
+    - **How 688 adds up:** 683, plus 4 (points 10–11), plus 1. The extra 1 is the RPC check in
+      `rls_ws_d_write.sql` block 1, which is read now because it shares the last statement
+      (item 214).
+    - **The §27 line is unchanged:** 42 baseline-checked, 1 declared none.
+- **Found while doing it, item 214 below:** the suite runner reads only the LAST statement's rows
+  in a block. 20 assertions in 8 blocks had never been read; all pass when run alone.
+- **Verified through the REAL deployed app (§25), 2026-12-03, after Vercel deployed `ea8bcd2`.**
+  Script: `scripts/verify_member_roles_through_app.ts`. Real magic-link sessions of real test
+  accounts in Test Org B, against `app.wowlab.ro`.
+  - **The owner (`test+user-b`) adds Evaluator to a trainer** through the screen's own
+    `editRoles` action:
+    - the action returns `{"ok":true}`;
+    - the page re-renders the row as "Trainer Evaluator";
+    - both rows have `assigned_by` = the owner, and there is one `user.roles_updated` audit row
+      with the owner as actor;
+    - **the replaced row's `row_history` DELETE names the owner, not NULL.** The old service-role
+      path left NULL there, so this proves production now runs the RPC.
+    - Restored the same way: back to exactly {Trainer}.
+  - **A Trainer opening `/admin/users` sees:** "Access denied — You don't have org.members.manage
+    in any organization." (Romanian: "Nu deții org.members.manage în nicio organizație.")
+  - **A Trainer calling `editRoles` anyway** (making someone an Organization Owner): `{"ok":false,
+    "error":"You don't have permission to manage this organization."}`. The form shows that
+    string verbatim. The target's rows are unchanged, and 0 audit rows are written.
+  - **The DB gate, with the real account:**
+    - the Trainer calling the RPC directly through PostgREST gets `not_permitted`;
+    - the Test Org B owner calling it for wow-lab gets `not_permitted`;
+    - the owner's direct INSERT through PostgREST is refused with `42501 permission denied for
+      table user_org_roles`.
+  - **Named limits:** this is real HTTP and server actions, not a browser click. What the form
+    shows is read from `admin-users-client.tsx` (it renders `result.error` as-is).
+  - **Seen on the way, not fixed:**
+    - both refusal texts name a capability key (`org.members.manage`), not words a person reads;
+    - the action's message is hard-coded English, whatever the interface language.
+- **`resendInvitation`, `disableAccess` and `enableAccess`** are item 213 below, not built, per
+  Mihai.
+
+**Blocked on:** nothing on this item's built parts. **Lives in:** `docs/DATABASE_CONVENTIONS.md` §17–§27 (§27 carries the general
 consequence and the check; §19 the pending test; the re-reading log at the end), item 147 above
 (the stale §17 example), `scripts/test_controls_check.ts`, `scripts/run_rls_suite.ts`.
 
 ---
-### 211. A reminder to trainers — MEASURED 2026-11-27, nothing built
+### 211. A reminder to trainers — MEASURED 2026-11-27, nothing built — POSTPONED UNTIL AFTER THE TRIALS (2026-12-03, item 212 below)
+
+**POSTPONED 2026-12-03, not deleted (item 212 below):** trainers do not come into the application until
+the trials are over, so a reminder is no longer urgent. Everything measured below stays valid as a
+baseline. If Mihai's WhatsApp message to Lorina went out before 03.12, its time still opens the
+48-hour measurement.
 
 **Why it was held, and why that reason is gone (Mihai):** on 12.11 nobody knew whether the screen
 worked. Cătălina then confirmed 10 in five minutes, on her own. Measure before building:
@@ -12882,6 +12964,189 @@ anything new that became past in between separately, so it is not read as part o
 (`[auth.email.smtp]`), items 152/176 (Lorina's 14.10 pair), 184, 199.
 
 ---
+### 212. Trainers do not come into the application until the trials are over — Mihai's decision, 2026-12-03
+
+**The decision, verbatim:** *"trainerii nu intra pina se termina probele."* Written with its
+consequences, as Mihai asked, so that a reader in three months sees what was paused and why.
+
+**1. The 30 October decision ("rămâne în app") for trainer pay is PAUSED. It is not active, and it
+is not withdrawn.**
+- **Where that decision lives:** it has no entry of its own in this register. Searched
+  2026-12-03. It is known from Mihai's own words on 2026-11-09, quoted in item 184: *"decizia din
+  30 octombrie ('ramane in app') presupune ca trainerii confirma."*
+- **While it is paused, the timesheet (pontaj) is the real record** of trainers' work, for as long
+  as trainers do not confirm (Mihai).
+  - A month paid in this period was paid from the pontaj.
+  - `/payroll`'s confirmed and approved figures for that month are not the record it was paid
+    from.
+- **Item 183's rule still holds,** in both directions: a timesheet-vs-app match confirms, and a
+  mismatch means ask.
+
+**2. Item 211 (the reminder) and item 164 (the adoption step) are POSTPONED UNTIL AFTER THE
+TRIALS.** They are marked, not deleted.
+- **Lorina's WhatsApp message (item 211's test):** no send time was ever given. If it went out
+  before this decision, that time still opens item 211's 48-hour measurement.
+
+**3. Item 199 stays to be fixed, for a different reason.** The button on cancelled workshops, and
+a confirmation that passes to another trainer.
+- **Before:** a trainer might get it wrong tomorrow.
+- **Now:** it has to be correct BEFORE anyone comes in.
+
+**4. Cătălina's 10 confirmations of 12.11 are REAL workshops, in production. They are NOT trial
+data.** No cleanup of trial data may touch them. Re-measured 2026-12-03:
+- **10 sessions, all Cătălina's own principal slots,** confirmed through the deployed app by her
+  own account between 20:46 and 20:51 UTC on 2026-11-12. The actor in `row_history` is her.
+- **2.025,00 lei,** computed by `app.calculate_session_pay` on 2026-12-03, not taken from the
+  prompt (it matches Mihai's figure). Avenor 6 × 187,50; Lycée 4 × 225,00.
+- **0 approved.** All 10 are still `planned`, and all 10 are still confirmed.
+- **The ids, so that a cleanup can exclude them by name:**
+
+| date | client | session id |
+|---|---|---|
+| 28.10 | Avenor | `8b0fa593-45d9-4027-aaec-b1764e0d6964` |
+| 28.10 | Avenor | `9210c4ab-8546-4b92-bd2f-9db359ad8cb8` |
+| 02.11 | Lycée | `51f50359-a14f-4db4-aa5d-ab93caee5582` |
+| 03.11 | Lycée | `ac04ed9f-faa6-4ae1-9c3e-2d11211b839b` |
+| 04.11 | Avenor | `8d1f5657-d10f-4e12-af98-2a9c01a6847a` |
+| 04.11 | Avenor | `cab93a16-b51f-423c-970f-d3e19b3298aa` |
+| 09.11 | Lycée | `53bc5ac2-32ba-47b4-8d6a-c4393c8312ba` |
+| 10.11 | Lycée | `7ace7502-5194-49aa-af1c-89b152fed641` |
+| 11.11 | Avenor | `9569a13e-0d95-4261-92f8-63a0b6d03c04` |
+| 11.11 | Avenor | `f59da5e7-39aa-419b-8381-0aebf4331776` |
+
+- **Deleting them is already refused** (item 209, P0W04: a confirmed session cannot be deleted).
+  A cleanup that clears the confirmation first, in another transaction, is not refused (item
+  199). That is why the ids are here.
+
+**What this decision does NOT do:**
+- **Nothing in the application enforces it.** The three trainers' accounts stay enabled, and
+  Cătălina's session of 06.09 still refreshes. It is a human decision with no mechanism: item
+  164's shape, written down so that it is at least visible.
+- **No account is disabled, and nothing is built.**
+- **It fits the standing "Readiness before invitation" decision at the top of this register,**
+  and is stricter: that decision governs an invitation, this one also covers the three trainers
+  who already have accounts.
+
+**Not stated in the decision:** what "probele" (the trials) are, and what ends them. Asked of
+Mihai.
+**Re-verify when:** Mihai says the trials are over.
+- Then the 30 October decision is reactivated explicitly, not by default.
+- Items 211 and 164 are un-postponed.
+
+**Lives in:** this item; item 184 (the 30 October quote, and Cătălina's 12.11 evening); item 211;
+item 164; item 199; item 183.
+
+---
+
+### 213. Resend, disable and enable stay on service-role, with the author asserted by code — NOT BUILT, by decision (2026-12-03)
+
+Mihai: *"item propriu, NU construi acum. E aceeasi clasa cu ce tocmai am reparat, dar nu scriu
+roluri, deci e mai putin grav. Scrie-l cu ce ai masurat deja."* **Point 4 below changes the "less
+serious" premise, and is named as such.** It was read from the code, not induced.
+
+**What has been measured** (`app/(app)/admin/users/actions.ts`, read 2026-11-27 and 2026-12-03):
+1. **The same class as roles before `9e2dfbb`.**
+   - The act runs through service-role, and the `audit_log` row is a separate service-role
+     insert afterwards.
+   - The actor is `user.id` from `getUser()`. The app verifies it against Auth, but the database
+     receives it as an assertion and cannot verify it.
+2. **Not atomic: three separate calls.** For example, `disableAccess`:
+   - an Auth ban (`updateUserById`, `ban_duration` 876000h);
+   - `users.status = 'disabled'`;
+   - the audit insert.
+   A failure between them leaves the act done with no record. **`writeAuditLog`'s result is never
+   checked,** so a failed audit insert still returns `ok` to the screen. `resendInvitation` has
+   the same shape: the link is sent, then the audit row is written.
+3. **The `users.status` UPDATE runs as service-role,** so `row_history` records it with a NULL
+   actor. That is §23's INCIDENTAL species: there is no reason beside the write.
+4. **NEW, READ FROM THE CODE, NOT INDUCED (§24: this is a reading, not a proof). Nothing checks
+   that the TARGET belongs to the organization.**
+   - **What the gate does:** `assertCanManageOrg(orgId)` checks that the CALLER holds
+     `org.members.manage` in `orgId`.
+   - **What it does not:** nothing checks that `targetUserId` is a member of `orgId`, and a server
+     action's arguments come from the client.
+   - **So, by reading,** an Organization Owner of ANY organization could:
+     - **disable any account in any organization.** The Auth ban is account-wide, not per
+       organization, so it stops sign-in everywhere. `users.status` is global too;
+     - **re-enable** any account;
+     - **send a sign-in link** to any account, and write that account's email into the caller's
+       own organization's `audit_log` payload.
+   - **So "less serious because it does not write roles" is not established.** A disable reaches
+     further than a role write did: a role write stayed inside the caller's organization.
+   - **For completeness:** `rpc_set_member_roles`, like the old INSERT policy, does not check
+     membership either. An owner can add any existing account to their OWN organization, and the
+     rows stay in the caller's organization.
+
+**What a fix would need, not built:**
+- **The test first, induced on test accounts:** Test Org B's owner (`test+user-b`) against a
+  wow-lab test account. It must fail against today's code.
+- **Then the actions:** a membership check on the target, or the three actions behind DEFINER
+  functions with their own gate, one transaction for the database part, and the actor from the
+  session.
+- **The Auth ban cannot be inside that transaction.** It is an Auth admin API call. Its order and
+  its failure handling have to be decided, not assumed.
+
+**Recommendation:** point 4 is a tenant-isolation question (item 198's class: an act in one
+organization reaches another). It should be measured by inducing it before the rest of this item
+waits on anything. Asked of Mihai, not done.
+
+**Blocked on:** Mihai (point 4's priority). **Lives in:** `app/(app)/admin/users/actions.ts`
+(`assertCanManageOrg`, `writeAuditLog`, `resendInvitation`, `disableAccess`, `enableAccess`);
+item 210 (the role-writes fix this is the remainder of); item 198; item 21 (`users.status` gates
+nothing; the Auth ban is what gates sign-in); §23.
+
+---
+
+### 214. The suite runner reads only the LAST statement's rows in a block — 19 assertions in 8 blocks were never read (measured 2026-12-03)
+
+**Found while reworking `rls_ws_d_write.sql` block 1 for item 210 round 16.** The RPC check added
+there printed no row.
+
+**Induced:** a block with two SELECTs, the first `pass = false` and the second `pass = true`.
+`supabase db query` returned only the second row, so the runner would have printed PASS.
+
+**Measured over all 38 files:** I split each block into its top-level statements, quotes and `$$`
+bodies respected, and counted the statements that produce `check_name` rows.
+
+| file | block | assertions never read |
+|---|---|---|
+| `capability_liveness.sql` | 1 | 1 — its BEFORE control ("has_capability = false before the role change") |
+| `rls_d0_helpers.sql` | 1 | 3 |
+| `rls_d0_helpers.sql` | 2 | 1 |
+| `rls_d0_helpers.sql` | 3 | 3 |
+| `rls_ws_d_read.sql` | 1 | 5 |
+| `rls_ws_d_read.sql` | 2 | 2 |
+| `rls_ws_d_read.sql` | 3 | 2 |
+| `rls_ws_d_write.sql` | 1 | 2 |
+
+- **20 were measured first.** One was my own new check, merged into the block's last statement
+  with `union all` in the same commit. **19 remain.**
+- **Each was run alone, ALL 20 PASS TODAY.** Each block was truncated after the statement and
+  rolled back, so the statement was the last one.
+- **Since when:**
+  - these files date from July and August 2026;
+  - the runner dates from 2026-09-22 (item 86/88), so these have never been read by it;
+  - before that, nothing ran the files at all.
+- **What it means for every "suite green" since:**
+  - The count was honest about what it counted: rows read. These 19 were never in it.
+  - The coverage was smaller than the files suggest.
+  - **`capability_liveness.sql`'s hidden assertion is its control.** The probe's §27 control was
+    written and never checked.
+
+**Proposed, NOT built (Mihai decides):**
+- **(a) A runner check, the part that keeps running for files not yet written.** Like §27's: a
+  block with more than one assertion statement fails the suite. Or the runner runs each one, the
+  way it was measured here.
+- **(b) The 8 blocks rewritten** so that every assertion is in the last statement: `union all`,
+  or a temp table read once at the end.
+- **The SABOTAGE for (a):** a block whose first assertion is false and whose last is true must
+  fail the suite.
+
+**Blocked on:** Mihai. **Lives in:** `scripts/run_rls_suite.ts` (`classify` reads `rows` of one
+result set); the 4 files above; item 210 (the runner's other rules); §27.
+
+---
+
 ### 18. Pending invites — cut deliberately
 
 Investigated as a dashboard-candidate block (org.members.manage-gated,

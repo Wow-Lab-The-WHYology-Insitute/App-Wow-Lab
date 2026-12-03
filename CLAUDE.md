@@ -400,6 +400,9 @@ is in Romanian; code, comments, commits and this file are in English.
       - **Service-role is left only for creating the account in `inviteUser`,** and for
         resend, disable and enable, which are not role writes.
       - **Test:** `db/tests/member_roles_rpc.sql`.
+      - **The ONLY write path since 2026-12-03 (`202612030002`):** `authenticated` holds SELECT
+        on `user_org_roles` and nothing else. Measured first: no app code ever used the direct
+        INSERT; three test blocks did and were reworked.
       - **The correction:** the author WAS recorded, in `audit_log` by the app. The real defect
         was atomicity.
     - **§23 has two species of NULL now.** A NULL with no reason beside the write is a defect,
@@ -415,7 +418,25 @@ is in Romanian; code, comments, commits and this file are in English.
       before diagnosing anything (item 210).
   - **Documentation, recognised as such:** §17, §17b and §21. §17's stale example is entry 1 of
     the re-reading log at the end of `DATABASE_CONVENTIONS.md`.
-- **Item 211, MEASURED 2026-11-27 — a reminder to trainers. Nothing built.**
+- **Item 212, DECIDED 2026-12-03 (Mihai) — trainers do not come into the application until the
+  trials are over.** Read it before anything that involves a trainer using the app.
+  - **The 30 October "rămâne în app" decision on trainer pay is PAUSED,** not withdrawn. The
+    pontaj is the real record while trainers do not confirm.
+  - **Items 211 and 164 are postponed until after the trials.** Item 199 stays to be fixed:
+    correct before anyone comes in.
+  - **Cătălina's 10 confirmations of 12.11 are real production data,** never trial data. Their
+    session ids are listed in the item; no cleanup touches them.
+  - **Nothing enforces it:** the accounts stay enabled.
+- **Item 213, NOT BUILT by decision — `resendInvitation`/`disableAccess`/`enableAccess` on
+  service-role.** Author asserted by code, not atomic, audit error unchecked.
+  - **Read from the code, not induced:** nothing checks that the TARGET is a member of `orgId`.
+    So an owner of any org could disable (an account-wide Auth ban) any account. Priority asked
+    of Mihai.
+- **Item 214, MEASURED 2026-12-03 — the suite runner reads only the LAST statement's rows in a
+  block.** 19 assertions in 8 blocks (4 files) were never read; all pass when run alone. A
+  runner check is proposed, not built.
+  - **Until it is:** put every assertion of a new block in its LAST statement (`union all`).
+- **Item 211, MEASURED 2026-11-27 — a reminder to trainers. Nothing built. POSTPONED (item 212).**
   - **What a message would contain:** Cătălina 8 (from 16.11), Lorina 12 (from 14.10, the item 152
     pair), Teodora 0 (and no future sessions).
   - **12.11 was NOT an email:** Cătălina used a session from 06.09. Every email we know of was
