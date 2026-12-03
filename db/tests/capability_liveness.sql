@@ -32,6 +32,10 @@ begin;
   );
   select set_config('app.test_org_wow_lab', (select id::text from public.organizations where slug = 'wow-lab'), true);
 
+  -- Kept in a temp table and read by the LAST statement: `supabase db query`
+  -- returns only the last result set with rows, so this BEFORE control sat
+  -- in its own SELECT, unread, from July until 2026-12-03 (item 214).
+  create temp table before_change on commit drop as
   select
     'BEFORE role change: finance_ops_a has_capability(org.settings.manage) = false' as check_name,
     app.has_capability('org.settings.manage', current_setting('app.test_org_wow_lab')::uuid) as actual,
@@ -46,6 +50,8 @@ begin;
     (select id from public.users where email = 'test+finance-ops-a@wowlab.dev'),
     (select id from public.roles where key = 'organization_owner');
 
+  select * from before_change
+  union all
   select
     'AFTER role change, SAME session/JWT: finance_ops_a has_capability(org.settings.manage) = true immediately' as check_name,
     app.has_capability('org.settings.manage', current_setting('app.test_org_wow_lab')::uuid) as actual,

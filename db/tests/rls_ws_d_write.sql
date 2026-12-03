@@ -63,6 +63,13 @@ begin;
   select set_config('app.fixture_catalina_roles', (select coalesce(array_agg(role_id), '{}')::text from public.user_org_roles
     where organization_id = current_setting('app.test_org_wow_lab')::uuid and user_id = current_setting('app.fixture_catalina')::uuid and role_id is not null), true);
 
+  -- The earlier assertions are collected here and read by the LAST statement:
+  -- `supabase db query` returns only the last result set with rows, and the
+  -- UPDATE and the row_history check cannot share one statement (a statement
+  -- does not see its own trigger's rows). Unread from August until
+  -- 2026-12-03 (item 214). Created while privileged; authenticated writes it.
+  create temp table earlier (seq int, check_name text, actual text, expected text, pass boolean) on commit drop;
+  grant select, insert on earlier to authenticated;
   select set_config('role', 'authenticated', true);
 
   with updated as (
@@ -71,27 +78,31 @@ begin;
      where organization_id = current_setting('app.test_org_wow_lab')::uuid
     returning id
   )
+  insert into earlier
   select
+    1,
     'owner_a: UPDATE org_settings (toggle evaluations_confidential) on wow-lab succeeds' as check_name,
-    (select count(*) from updated) as actual,
-    1 as expected,
+    (select count(*) from updated)::text as actual,
+    '1' as expected,
     (select count(*) from updated) = 1 as pass;
 
   -- End-to-end audit trail check: row_history_capture() is SECURITY DEFINER
   -- (202607100006), so the trigger's own insert succeeds regardless of the
   -- invoking (authenticated) role's own grants — and organization_id is
   -- denormalized correctly onto the captured row.
+  insert into earlier
   select
+    2,
     'owner_a: row_history captured the org_settings UPDATE with organization_id populated' as check_name,
     (
-      select rh.organization_id
+      select rh.organization_id::text
       from public.row_history rh
       where rh.table_name = 'org_settings'
         and rh.row_id = (select id from public.org_settings where organization_id = current_setting('app.test_org_wow_lab')::uuid)
       order by rh.changed_at desc
       limit 1
     ) as actual,
-    current_setting('app.test_org_wow_lab')::uuid as expected,
+    current_setting('app.test_org_wow_lab') as expected,
     (
       select rh.organization_id
       from public.row_history rh
@@ -131,7 +142,9 @@ begin;
     'owner_a: INSERT legal_entities in wow-lab succeeds',
     (select count(*) from inserted)::text,
     '1',
-    (select count(*) from inserted) = 1;
+    (select count(*) from inserted) = 1
+  union all
+  select check_name, actual, expected, pass from earlier;
 rollback;
 
 -- ============================================================================

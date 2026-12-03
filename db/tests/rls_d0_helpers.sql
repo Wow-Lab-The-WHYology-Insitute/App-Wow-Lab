@@ -2,6 +2,13 @@
 -- WOW LAB OS, Phase 0 WS-D (D0): impersonation-based checks for the RLS
 -- helper functions in schema `app` (see supabase/migrations/202607090001_*).
 --
+-- 2026-12-03 (OPEN_ITEMS item 214): each block's assertions are ONE statement,
+-- joined with `union all`, `actual`/`expected` cast to text. They used to be
+-- separate SELECTs, and `supabase db query` returns only the last result set
+-- with rows: every assertion but the last was run and never read, from the
+-- day this file was written. The runner now fails on that
+-- (scripts/rls_suite_unread.ts).
+--
 -- No table policies exist yet (D1) — deny-by-default RLS means the
 -- `authenticated` role cannot read public.users/organizations/etc. directly.
 -- So each block resolves the test fixture's user id / org id into session
@@ -36,26 +43,29 @@ begin;
 
   select
     'catalina: is_platform_owner()' as check_name,
-    app.is_platform_owner() as actual,
-    false as expected,
-    app.is_platform_owner() = false as pass;
+    (app.is_platform_owner())::text as actual,
+    (false)::text as expected,
+    app.is_platform_owner() = false as pass
+  union all
 
   select
     'catalina: has_capability(curriculum.lessons.read, wow-lab) — via curriculum.* wildcard' as check_name,
-    app.has_capability('curriculum.lessons.read', current_setting('app.test_org_wow_lab')::uuid) as actual,
-    true as expected,
-    app.has_capability('curriculum.lessons.read', current_setting('app.test_org_wow_lab')::uuid) = true as pass;
+    (app.has_capability('curriculum.lessons.read', current_setting('app.test_org_wow_lab')::uuid))::text as actual,
+    (true)::text as expected,
+    app.has_capability('curriculum.lessons.read', current_setting('app.test_org_wow_lab')::uuid) = true as pass
+  union all
 
   select
     'catalina: has_capability(finance.reporting.read, wow-lab) — not granted' as check_name,
-    app.has_capability('finance.reporting.read', current_setting('app.test_org_wow_lab')::uuid) as actual,
-    false as expected,
-    app.has_capability('finance.reporting.read', current_setting('app.test_org_wow_lab')::uuid) = false as pass;
+    (app.has_capability('finance.reporting.read', current_setting('app.test_org_wow_lab')::uuid))::text as actual,
+    (false)::text as expected,
+    app.has_capability('finance.reporting.read', current_setting('app.test_org_wow_lab')::uuid) = false as pass
+  union all
 
   select
     'catalina: has_capability(curriculumX.read, wow-lab) — dot-boundary, must NOT match curriculum.*' as check_name,
-    app.has_capability('curriculumX.read', current_setting('app.test_org_wow_lab')::uuid) as actual,
-    false as expected,
+    (app.has_capability('curriculumX.read', current_setting('app.test_org_wow_lab')::uuid))::text as actual,
+    (false)::text as expected,
     app.has_capability('curriculumX.read', current_setting('app.test_org_wow_lab')::uuid) = false as pass;
 rollback;
 
@@ -77,14 +87,15 @@ begin;
 
   select
     'platform: is_platform_owner()' as check_name,
-    app.is_platform_owner() as actual,
-    true as expected,
-    app.is_platform_owner() = true as pass;
+    (app.is_platform_owner())::text as actual,
+    (true)::text as expected,
+    app.is_platform_owner() = true as pass
+  union all
 
   select
     'platform: belongs_to_org(wow-lab-test-b) — cross-org bypass, no user_org_roles row needed' as check_name,
-    app.belongs_to_org(current_setting('app.test_org_wow_lab_test_b')::uuid) as actual,
-    true as expected,
+    (app.belongs_to_org(current_setting('app.test_org_wow_lab_test_b')::uuid))::text as actual,
+    (true)::text as expected,
     app.belongs_to_org(current_setting('app.test_org_wow_lab_test_b')::uuid) = true as pass;
 rollback;
 
@@ -107,26 +118,29 @@ begin;
 
   select
     'trainer_a: has_capability(finance.reporting.read, wow-lab) — not granted' as check_name,
-    app.has_capability('finance.reporting.read', current_setting('app.test_org_wow_lab')::uuid) as actual,
-    false as expected,
-    app.has_capability('finance.reporting.read', current_setting('app.test_org_wow_lab')::uuid) = false as pass;
+    (app.has_capability('finance.reporting.read', current_setting('app.test_org_wow_lab')::uuid))::text as actual,
+    (false)::text as expected,
+    app.has_capability('finance.reporting.read', current_setting('app.test_org_wow_lab')::uuid) = false as pass
+  union all
 
   select
     'trainer_a: has_capability(curriculum.read, wow-lab) — exact-match capability' as check_name,
-    app.has_capability('curriculum.read', current_setting('app.test_org_wow_lab')::uuid) as actual,
-    true as expected,
-    app.has_capability('curriculum.read', current_setting('app.test_org_wow_lab')::uuid) = true as pass;
+    (app.has_capability('curriculum.read', current_setting('app.test_org_wow_lab')::uuid))::text as actual,
+    (true)::text as expected,
+    app.has_capability('curriculum.read', current_setting('app.test_org_wow_lab')::uuid) = true as pass
+  union all
 
   select
     'trainer_a: belongs_to_org(wow-lab)' as check_name,
-    app.belongs_to_org(current_setting('app.test_org_wow_lab')::uuid) as actual,
-    true as expected,
-    app.belongs_to_org(current_setting('app.test_org_wow_lab')::uuid) = true as pass;
+    (app.belongs_to_org(current_setting('app.test_org_wow_lab')::uuid))::text as actual,
+    (true)::text as expected,
+    app.belongs_to_org(current_setting('app.test_org_wow_lab')::uuid) = true as pass
+  union all
 
   select
     'trainer_a: belongs_to_org(wow-lab-test-b) — no cross-org membership' as check_name,
-    app.belongs_to_org(current_setting('app.test_org_wow_lab_test_b')::uuid) as actual,
-    false as expected,
+    (app.belongs_to_org(current_setting('app.test_org_wow_lab_test_b')::uuid))::text as actual,
+    (false)::text as expected,
     app.belongs_to_org(current_setting('app.test_org_wow_lab_test_b')::uuid) = false as pass;
 rollback;
 

@@ -3,6 +3,13 @@
 -- RLS policies + base GRANTs added in
 -- supabase/migrations/202607100002_add_read_select_policies_ws_d_d1a.sql.
 --
+-- 2026-12-03 (OPEN_ITEMS item 214): each block's assertions are ONE statement,
+-- joined with `union all`, `actual`/`expected` cast to text. They used to be
+-- separate SELECTs, and `supabase db query` returns only the last result set
+-- with rows: every assertion but the last was run and never read, from the
+-- day this file was written. The runner now fails on that
+-- (scripts/rls_suite_unread.ts).
+--
 -- Unlike db/tests/rls_d0_helpers.sql (which only ever called the app.*
 -- SECURITY DEFINER helpers directly, since no table policies existed yet),
 -- this suite queries the REAL tables — public.legal_entities,
@@ -39,27 +46,31 @@ begin;
 
   select
     'trainer_a: roles readable (count > 0)' as check_name,
-    (select count(*) from public.roles) as actual,
-    true as expected,
-    (select count(*) from public.roles) > 0 as pass;
+    ((select count(*) from public.roles))::text as actual,
+    (true)::text as expected,
+    (select count(*) from public.roles) > 0 as pass
+  union all
 
   select
     'trainer_a: capabilities readable (count > 0)' as check_name,
-    (select count(*) from public.capabilities) as actual,
-    true as expected,
-    (select count(*) from public.capabilities) > 0 as pass;
+    ((select count(*) from public.capabilities))::text as actual,
+    (true)::text as expected,
+    (select count(*) from public.capabilities) > 0 as pass
+  union all
 
   select
     'trainer_a: role_capabilities readable (count > 0)' as check_name,
-    (select count(*) from public.role_capabilities) as actual,
-    true as expected,
-    (select count(*) from public.role_capabilities) > 0 as pass;
+    ((select count(*) from public.role_capabilities))::text as actual,
+    (true)::text as expected,
+    (select count(*) from public.role_capabilities) > 0 as pass
+  union all
 
   select
     'trainer_a: users returns exactly 1 row (own — no org.members.read)' as check_name,
-    (select count(*) from public.users) as actual,
-    1 as expected,
-    (select count(*) from public.users) = 1 as pass;
+    ((select count(*) from public.users))::text as actual,
+    (1)::text as expected,
+    (select count(*) from public.users) = 1 as pass
+  union all
 
   -- audit_log is currently empty in absolute terms (no business events have
   -- been logged yet), so a bare row-count of 0 here would pass trivially
@@ -67,14 +78,15 @@ begin;
   -- real assertion; the row-count is kept for when the table has data.
   select
     'trainer_a: audit_log returns 0 rows (no org.audit.read) — table is globally empty right now, see note above' as check_name,
-    (select count(*) from public.audit_log) as actual,
-    0 as expected,
-    (select count(*) from public.audit_log) = 0 as pass;
+    ((select count(*) from public.audit_log))::text as actual,
+    (0)::text as expected,
+    (select count(*) from public.audit_log) = 0 as pass
+  union all
 
   select
     'trainer_a: has_capability(org.audit.read, wow-lab) = false — backstops the audit_log check above' as check_name,
-    app.has_capability('org.audit.read', current_setting('app.test_org_wow_lab')::uuid) as actual,
-    false as expected,
+    (app.has_capability('org.audit.read', current_setting('app.test_org_wow_lab')::uuid))::text as actual,
+    (false)::text as expected,
     app.has_capability('org.audit.read', current_setting('app.test_org_wow_lab')::uuid) = false as pass;
 rollback;
 
@@ -96,20 +108,22 @@ begin;
 
   select
     'owner_a: legal_entities returns wow-lab''s 3 rows' as check_name,
-    (select count(*) from public.legal_entities) as actual,
-    3 as expected,
-    (select count(*) from public.legal_entities) = 3 as pass;
+    ((select count(*) from public.legal_entities))::text as actual,
+    (3)::text as expected,
+    (select count(*) from public.legal_entities) = 3 as pass
+  union all
 
   select
     'owner_a: org_settings returns exactly 1 row (wow-lab''s own)' as check_name,
-    (select count(*) from public.org_settings) as actual,
-    1 as expected,
-    (select count(*) from public.org_settings) = 1 as pass;
+    ((select count(*) from public.org_settings))::text as actual,
+    (1)::text as expected,
+    (select count(*) from public.org_settings) = 1 as pass
+  union all
 
   select
     'owner_a: the visible org_settings row is wow-lab''s own' as check_name,
-    (select organization_id from public.org_settings limit 1) as actual,
-    current_setting('app.test_org_wow_lab')::uuid as expected,
+    ((select organization_id from public.org_settings limit 1))::text as actual,
+    (current_setting('app.test_org_wow_lab')::uuid)::text as expected,
     (select organization_id from public.org_settings limit 1) = current_setting('app.test_org_wow_lab')::uuid as pass;
 rollback;
 
@@ -133,19 +147,32 @@ begin;
 
   select
     'user_b: legal_entities for wow-lab returns 0 rows — cannot see wow-lab (cross-org isolation)' as check_name,
-    (select count(*) from public.legal_entities where organization_id = current_setting('app.test_org_wow_lab')::uuid) as actual,
-    0 as expected,
-    (select count(*) from public.legal_entities where organization_id = current_setting('app.test_org_wow_lab')::uuid) = 0 as pass;
+    ((select count(*) from public.legal_entities where organization_id = current_setting('app.test_org_wow_lab')::uuid))::text as actual,
+    (0)::text as expected,
+    (select count(*) from public.legal_entities where organization_id = current_setting('app.test_org_wow_lab')::uuid) = 0 as pass
+  union all
+
+  -- §27 control for the row above, added 2026-12-03 (item 214): it was never
+  -- read before, so the suite's §27 check never saw that it had no control.
+  -- The same query, the organization the only variable, must SEE rows --
+  -- otherwise "0 for wow-lab" could mean the table is unreadable, not isolated.
+  select
+    'CONTROL: user_b: legal_entities for own org (wow-lab-test-b) returns > 0 rows — the same query can see rows' as check_name,
+    ((select count(*) from public.legal_entities where organization_id = current_setting('app.test_org_wow_lab_test_b')::uuid))::text as actual,
+    ('> 0')::text as expected,
+    (select count(*) from public.legal_entities where organization_id = current_setting('app.test_org_wow_lab_test_b')::uuid) > 0 as pass
+  union all
 
   select
     'user_b: org_settings for wow-lab returns 0 rows — cannot see wow-lab''s settings' as check_name,
-    (select count(*) from public.org_settings where organization_id = current_setting('app.test_org_wow_lab')::uuid) as actual,
-    0 as expected,
-    (select count(*) from public.org_settings where organization_id = current_setting('app.test_org_wow_lab')::uuid) = 0 as pass;
+    ((select count(*) from public.org_settings where organization_id = current_setting('app.test_org_wow_lab')::uuid))::text as actual,
+    (0)::text as expected,
+    (select count(*) from public.org_settings where organization_id = current_setting('app.test_org_wow_lab')::uuid) = 0 as pass
+  union all
 
   select
-    'user_b: org_settings for own org (wow-lab-test-b) returns 1 row — isolation is scoped, not a blanket deny' as check_name,
-    (select count(*) from public.org_settings where organization_id = current_setting('app.test_org_wow_lab_test_b')::uuid) as actual,
-    1 as expected,
+    'CONTROL: user_b: org_settings for own org (wow-lab-test-b) returns 1 row — isolation is scoped, not a blanket deny' as check_name,
+    ((select count(*) from public.org_settings where organization_id = current_setting('app.test_org_wow_lab_test_b')::uuid))::text as actual,
+    (1)::text as expected,
     (select count(*) from public.org_settings where organization_id = current_setting('app.test_org_wow_lab_test_b')::uuid) = 1 as pass;
 rollback;

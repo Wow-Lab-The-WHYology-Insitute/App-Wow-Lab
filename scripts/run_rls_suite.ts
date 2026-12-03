@@ -49,9 +49,20 @@
  *   - The last two lines are the counts and the verdict; "did not run" is
  *     on both. Rules and their test: rls_suite_block.ts,
  *     test_rls_suite_block.ts.
+ *
+ * UNREAD ASSERTIONS, since 2026-12-03 (item 214): the CLI returns only the
+ * last result set that has rows, so an assertion anywhere else in a block
+ * can never fail. Every statement that can return rows is also run as the
+ * last statement of a truncated copy of its block, and the suite FAILS on
+ * an assertion that is not the one read, or on a probe that cannot show
+ * what it returns. A live self-check (a hidden failing assertion must be
+ * named, a clean block must not) runs first, every time. Probes that
+ * returned rows are cached by their exact SQL in
+ * scripts/rls_suite_unread_cache.json; RLS_SUITE_UNREAD_FULL=1 ignores the
+ * cache. Rules and their test: rls_suite_unread.ts, test_rls_suite_unread.ts.
  */
 
-import { readFileSync, writeFileSync, mkdtempSync, rmSync } from "fs";
+import { readFileSync, writeFileSync, mkdtempSync, rmSync, existsSync } from "fs";
 import { join } from "path";
 import { tmpdir } from "os";
 import { acquireSuiteLock } from "./rls_suite_lock";
@@ -64,8 +75,10 @@ import {
   verdict,
   type BlockResult,
 } from "./rls_suite_block";
+import { checkBlock, runSelfCheck, type Cache, type RunProbe } from "./rls_suite_unread";
 
 const TESTS_DIR = "db/tests";
+const UNREAD_CACHE = "scripts/rls_suite_unread_cache.json";
 
 // The comment lines between one block's `rollback;` and the next `begin;`
 // are that block's header: where it says which point it is and, for §27,
@@ -102,14 +115,32 @@ const INFRA_BACKOFF_S = (process.env.RLS_SUITE_INFRA_BACKOFF_S ?? "60,180").spli
 function runBlock(cli: string, blockSql: string, tmpDir: string, index: number): { result: BlockResult; attempts: number } {
   const path = join(tmpDir, `block_${index}.sql`);
   writeFileSync(path, blockSql);
+  return runSql(cli, path);
+}
+
+function runSql(cli: string, path: string): { result: BlockResult; attempts: number } {
   return runWithRetry(() => execWithTimeout(cli, ["db", "query", "--linked", "--file", path], BLOCK_TIMEOUT_S), {
     timeoutSeconds: BLOCK_TIMEOUT_S,
     attempts: INFRA_ATTEMPTS,
     backoffSeconds: INFRA_BACKOFF_S,
     sleep: sleepSync,
     onRetry: (r, attempt, wait) =>
-      console.log(`  block ${index + 1}: INFRA (${r.code}) on attempt ${attempt}, the block did not run -- retrying in ${wait} s`),
+      console.log(`  INFRA (${r.code}) on attempt ${attempt}, the SQL did not run -- retrying in ${wait} s`),
   });
+}
+
+// One probe of the unread-assertion check: the same CLI call as a block.
+function probeRunner(cli: string, tmpDir: string, counter: { n: number; retried: number }): RunProbe {
+  return (sql: string) => {
+    const path = join(tmpDir, `probe_${counter.n++}.sql`);
+    writeFileSync(path, sql);
+    const { result, attempts } = runSql(cli, path);
+    counter.retried += attempts - 1;
+    if (result.kind === "rows") return { kind: "rows", rows: result.rows as Record<string, unknown>[] };
+    if (result.kind === "infra") return { kind: "infra", message: `${result.code}: ${result.message}` };
+    if (result.kind === "timeout") return { kind: "error", message: `timed out after ${result.seconds} s` };
+    return { kind: "error", message: result.message };
+  };
 }
 
 function main() {
@@ -139,8 +170,24 @@ function main() {
   const notRun: string[] = [];
   const failures: string[] = [];
   const checked: CheckedBlock[] = [];
+  const unreadFailures: string[] = [];
+  const probeCounter = { n: 0, retried: 0 };
+  const cache: Cache = {
+    entries: !process.env.RLS_SUITE_UNREAD_FULL && existsSync(UNREAD_CACHE) ? JSON.parse(readFileSync(UNREAD_CACHE, "utf8")).entries ?? {} : {},
+    used: new Set(),
+    hits: 0,
+    runs: 0,
+  };
 
   try {
+    const runProbe = probeRunner(cli, tmpDir, probeCounter);
+    // The rule's own control first: if it cannot see a hidden failing
+    // assertion here, it cannot see one anywhere.
+    console.log("\nunread-assertion check, self-check (live, never cached)");
+    const self = runSelfCheck(runProbe);
+    for (const l of self.lines) console.log(l);
+    if (!self.ok) unreadFailures.push("unread-assertion check: its own self-check failed -- the rule has no teeth, so nothing below it means anything");
+
     for (const file of files) {
       const fullPath = join(TESTS_DIR, file);
       const sql = readFileSync(fullPath, "utf8");
@@ -180,6 +227,19 @@ function main() {
           return;
         }
         checked.push({ file, index: i + 1, header, rows: result.rows });
+        for (const f of checkBlock(block, runProbe, cache)) {
+          if (f.kind === "infra") {
+            totalInfra++;
+            console.log(`  block ${i + 1}: unread-check probe of statement ${f.statement} DID NOT RUN (infrastructure) -- ${f.message.split("\n")[0]}`);
+            notRun.push(`${file} block ${i + 1} statement ${f.statement} (unread-check probe): ${f.message.split("\n")[0]}`);
+          } else {
+            const what = f.kind === "unread-assertion"
+              ? `UNREAD ASSERTION (never read by the suite: ${f.rows.map((r) => `${r.check_name ?? "(unnamed)"}=${r.pass}`).join(", ")})`
+              : `UNDETERMINED (${f.why})`;
+            console.log(`  UNREAD-CHECK FAIL  block ${i + 1} statement ${f.statement}: ${what} -- ${f.label}`);
+            unreadFailures.push(`${file} block ${i + 1} statement ${f.statement}: ${f.kind} -- ${f.label}`);
+          }
+        }
         for (const row of result.rows) {
           const name = row.check_name ?? "(unnamed check)";
           // SABOTAGE checks deliberately break a policy and assert the
@@ -215,6 +275,15 @@ function main() {
   for (const v of violations) console.log(`  ${v.file} block ${v.index}${v.point ? ` (point ${v.point})` : ""}: ${v.why} -- ${v.probes[0]}`);
   for (const d of declaredNone) console.log(`  declared none: ${d.file} block ${d.index}${d.point ? ` (point ${d.point})` : ""}: ${d.reason}`);
   for (const f of baselineFailures) failures.push(`§27 controls: ${f}`);
+  // The unread-assertion check's count. Probes that returned rows are kept
+  // for the next run; entries this run did not use are dropped.
+  console.log(`\nunread-assertion check: ${cache.runs} probe(s) run, ${cache.hits} from cache, ${probeCounter.retried} retried; ${unreadFailures.length} finding(s).`);
+  for (const f of unreadFailures) failures.push(`unread-check: ${f}`);
+  totalRetried += probeCounter.retried;
+  writeFileSync(
+    UNREAD_CACHE,
+    JSON.stringify({ note: "rls_suite_unread.ts: column names each probe returned, keyed by sha256 of the exact SQL run. Safe to delete; the next run re-probes.", entries: Object.fromEntries([...cache.used].sort().map((k) => [k, cache.entries[k]])) }, null, 1) + "\n",
+  );
   if (process.env.RLS_SUITE_DUMP) writeFileSync(process.env.RLS_SUITE_DUMP, JSON.stringify(checked, null, 1));
 
   console.log(`\n${"=".repeat(70)}`);
