@@ -60,6 +60,8 @@ begin;
   -- below, where authenticated has no SELECT on users.email (2026-09-22 fix).
   select set_config('app.fixture_catalina', (select id::text from public.users where email = 'test+catalina@wowlab.dev'), true);
   select set_config('app.fixture_owner_a', (select id::text from public.users where email = 'test+owner-a@wowlab.dev'), true);
+  select set_config('app.fixture_catalina_roles', (select coalesce(array_agg(role_id), '{}')::text from public.user_org_roles
+    where organization_id = current_setting('app.test_org_wow_lab')::uuid and user_id = current_setting('app.fixture_catalina')::uuid and role_id is not null), true);
 
   select set_config('role', 'authenticated', true);
 
@@ -99,25 +101,18 @@ begin;
       limit 1
     ) = current_setting('app.test_org_wow_lab')::uuid as pass;
 
-  with inserted as (
-    -- assigned_by is the caller since 202611270001 (§19, item 210): an
-    -- assignment written with no author is now refused, and this insert
-    -- used to be one.
-    insert into public.user_org_roles (organization_id, user_id, role_id, assigned_by)
-    select
-      current_setting('app.test_org_wow_lab')::uuid,
-      current_setting('app.fixture_catalina')::uuid,
-      (select id from public.roles where key = 'trainer'),
-      current_setting('app.fixture_owner_a')::uuid
-    returning id
-  )
-  select
-    'owner_a: INSERT user_org_roles (assign trainer to catalina) in wow-lab succeeds' as check_name,
-    (select count(*) from inserted) as actual,
-    1 as expected,
-    (select count(*) from inserted) = 1 as pass;
-
-  with inserted as (
+  -- Since 202612030002 (item 210) an assignment is written only through
+  -- app.rpc_set_member_roles: authenticated holds no INSERT on the table.
+  -- The owner's positive path is therefore the RPC, with the roles Catalina
+  -- already holds plus Trainer (the RPC replaces the whole set).
+  -- One statement, both assertions: `supabase db query` returns only the
+  -- LAST statement's rows, so an assertion in an earlier SELECT is never
+  -- read by the runner (measured 2026-12-03, item 210 round 16).
+  with called as (
+    select public.rpc_set_member_roles(current_setting('app.test_org_wow_lab')::uuid, current_setting('app.fixture_catalina')::uuid,
+      current_setting('app.fixture_catalina_roles')::uuid[] || (select id from public.roles where key = 'trainer'), 'user.roles_updated') as v
+  ),
+  inserted as (
     insert into public.legal_entities (organization_id, name, entity_type)
     values (
       current_setting('app.test_org_wow_lab')::uuid,
@@ -127,10 +122,16 @@ begin;
     returning id
   )
   select
-    'owner_a: INSERT legal_entities in wow-lab succeeds' as check_name,
-    (select count(*) from inserted) as actual,
-    1 as expected,
-    (select count(*) from inserted) = 1 as pass;
+    'owner_a: assign trainer to catalina in wow-lab through rpc_set_member_roles succeeds' as check_name,
+    (select v from called)::text as actual,
+    'ok' as expected,
+    (select v from called) = 'ok' as pass
+  union all
+  select
+    'owner_a: INSERT legal_entities in wow-lab succeeds',
+    (select count(*) from inserted)::text,
+    '1',
+    (select count(*) from inserted) = 1;
 rollback;
 
 -- ============================================================================
@@ -298,7 +299,12 @@ begin;
   select set_config('app.fixture_finance_admin_a', (select id::text from public.users where email = 'test+finance-admin-a@wowlab.dev'), true);
 
   -- Still privileged at this point (role not yet switched) — sabotage the
-  -- real policy in place.
+  -- real policy in place. Since 202612030002 (item 210) authenticated holds
+  -- no INSERT on user_org_roles, so the policy alone no longer decides: the
+  -- sabotage removes BOTH layers (grant restored, policy forced to true).
+  -- With only the policy forced, Block 2's insert is still refused, by the
+  -- missing grant -- member_roles_rpc.sql points 10-11 test that layer.
+  grant insert on public.user_org_roles to authenticated;
   alter policy "authenticated insert user_org_roles" on public.user_org_roles
     with check (true);
 

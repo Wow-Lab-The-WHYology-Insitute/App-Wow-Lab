@@ -420,7 +420,8 @@ rollback;
 -- fixture assignment: changing its assigned_by, and changing its role in
 -- place (a re-assignment hidden inside the old act) -- each refused (42501).
 -- CONTROL: the same owner recording a new assignment as a new row, in their
--- own name, is accepted. Against the schema before 202611270002 both probes
+-- own name, is accepted (through app.rpc_set_member_roles since
+-- 202612030002, the only write path). Against the schema before 202611270002 both probes
 -- were accepted: the table-wide UPDATE grant was in place, used by nothing.
 -- ============================================================================
 begin;
@@ -440,6 +441,8 @@ begin;
   insert into public.user_org_roles (id, organization_id, user_id, role_id, assigned_by)
   values ('77777777-0000-0000-0000-000000000f31', current_setting('test.org')::uuid, current_setting('test.target')::uuid,
           current_setting('test.role1')::uuid, current_setting('test.me')::uuid);
+  select set_config('test.held', (select coalesce(array_agg(role_id), '{}')::text from public.user_org_roles
+    where organization_id = current_setting('test.org')::uuid and user_id = current_setting('test.target')::uuid and role_id is not null), true);
   select set_config('request.jwt.claims', json_build_object('sub', current_setting('test.me'), 'role', 'authenticated')::text, true);
   select set_config('role', 'authenticated', true);
   do $$
@@ -458,16 +461,17 @@ begin;
     insert into r values ('role', case when n = 1 then 'accepted' else 'no row' end);
   exception when others then insert into r values ('role', 'refused ' || sqlstate);
   end $$;
-  do $$
-  begin
-    insert into public.user_org_roles (organization_id, user_id, role_id, assigned_by)
-    values (current_setting('test.org')::uuid, current_setting('test.target')::uuid, current_setting('test.role3')::uuid, current_setting('test.me')::uuid);
-    insert into r values ('control', 'accepted');
-  exception when others then insert into r values ('control', 'refused ' || sqlstate);
-  end $$;
+  -- The control goes through app.rpc_set_member_roles: since 202612030002
+  -- (item 210) it is the only write path, and authenticated holds no INSERT.
+  insert into r select 'control', public.rpc_set_member_roles(current_setting('test.org')::uuid, current_setting('test.target')::uuid,
+    current_setting('test.held')::uuid[] || current_setting('test.role3')::uuid, 'user.roles_updated');
   select set_config('role', 'postgres', true);
-  select 'CONTROL: an owner recording a new assignment as a new row, in their own name, is accepted' as check_name,
-    (select v from r where k = 'control') as actual, 'accepted' as expected, (select v from r where k = 'control') = 'accepted' as pass
+  select 'CONTROL: an owner recording a new assignment as a new row, through the RPC, in their own name, is accepted' as check_name,
+    (select v from r where k = 'control') || '/' || coalesce((select (assigned_by = current_setting('test.me')::uuid)::text from public.user_org_roles
+       where organization_id = current_setting('test.org')::uuid and user_id = current_setting('test.target')::uuid and role_id = current_setting('test.role3')::uuid), 'none') as actual,
+    'ok/true' as expected,
+    (select v from r where k = 'control') || '/' || coalesce((select (assigned_by = current_setting('test.me')::uuid)::text from public.user_org_roles
+       where organization_id = current_setting('test.org')::uuid and user_id = current_setting('test.target')::uuid and role_id = current_setting('test.role3')::uuid), 'none') = 'ok/true' as pass
   union all
   select 'an owner changing an assignment''s assigned_by is refused (42501)',
     (select v from r where k = 'author'), 'refused 42501', (select v from r where k = 'author') = 'refused 42501'

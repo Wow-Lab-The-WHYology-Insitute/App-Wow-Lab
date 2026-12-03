@@ -315,3 +315,77 @@ begin;
     (select coalesce(bool_and(assigned_by = current_setting('test.me')::uuid), false) from public.user_org_roles
        where organization_id = current_setting('test.org')::uuid and user_id = current_setting('test.target')::uuid) as pass;
 rollback;
+
+-- ============================================================================
+-- Point 10 -- THE ONLY DOOR (Mihai, 2026-12-03, item 210 round 16). An
+-- Organization Owner, who holds org.members.manage and so satisfies the
+-- INSERT policy, writes an assignment directly, in their own name: refused
+-- (42501), because authenticated no longer holds INSERT on the table.
+-- CONTROL, in the block: the same owner adding the same role through the RPC
+-- is accepted. And the privilege itself, from the catalog: authenticated
+-- holds SELECT on user_org_roles and nothing else. Failed before
+-- 202612030002: the direct insert was accepted, and the grant read
+-- INSERT,SELECT.
+-- ============================================================================
+begin;
+  select set_config('test.me', (select id::text from public.users where email = 'test+owner-a@wowlab.dev'), true);
+  select set_config('test.target', (select id::text from public.users where email = 'test+trainer-a@wowlab.dev'), true);
+  select set_config('test.org', (select id::text from public.organizations where slug = 'wow-lab'), true);
+  select set_config('test.held', (select coalesce(array_agg(role_id), '{}')::text from public.user_org_roles
+    where organization_id = current_setting('test.org')::uuid and user_id = current_setting('test.target')::uuid and role_id is not null), true);
+  select set_config('test.free', (select id::text from public.roles where id <> all (current_setting('test.held')::uuid[]) order by name limit 1), true);
+  create temp table r (k text, v text) on commit drop;
+  grant all on r to authenticated;
+  select set_config('request.jwt.claims', json_build_object('sub', current_setting('test.me'), 'role', 'authenticated')::text, true);
+  select set_config('role', 'authenticated', true);
+  do $$
+  begin
+    insert into public.user_org_roles (organization_id, user_id, role_id, assigned_by)
+    values (current_setting('test.org')::uuid, current_setting('test.target')::uuid, current_setting('test.free')::uuid, current_setting('test.me')::uuid);
+    insert into r values ('direct', 'accepted');
+  exception when others then insert into r values ('direct', 'refused ' || sqlstate);
+  end $$;
+  insert into r select 'rpc', public.rpc_set_member_roles(current_setting('test.org')::uuid, current_setting('test.target')::uuid,
+    current_setting('test.held')::uuid[] || current_setting('test.free')::uuid, 'user.roles_updated');
+  select set_config('role', 'postgres', true);
+  select 'CONTROL: the same owner adding the same role through rpc_set_member_roles is accepted' as check_name,
+    (select v from r where k = 'rpc') as actual, 'ok' as expected, (select v from r where k = 'rpc') = 'ok' as pass
+  union all
+  select 'an owner (holds org.members.manage) inserting into user_org_roles directly, in their own name, is refused (42501)',
+    (select v from r where k = 'direct'), 'refused 42501', (select v from r where k = 'direct') = 'refused 42501'
+  union all
+  select 'authenticated holds SELECT on user_org_roles and nothing else (the RPC is the only write path)',
+    (select string_agg(privilege_type, ',' order by privilege_type) from information_schema.role_table_grants
+       where table_schema = 'public' and table_name = 'user_org_roles' and grantee = 'authenticated'),
+    'SELECT',
+    (select string_agg(privilege_type, ',' order by privilege_type) from information_schema.role_table_grants
+       where table_schema = 'public' and table_name = 'user_org_roles' and grantee = 'authenticated') = 'SELECT';
+rollback;
+
+-- ============================================================================
+-- Point 11 -- SABOTAGE for point 10: INSERT granted back to authenticated.
+-- The owner's direct write gets through the policy, which it satisfies.
+-- ============================================================================
+begin;
+  grant insert on public.user_org_roles to authenticated;
+  select set_config('test.me', (select id::text from public.users where email = 'test+owner-a@wowlab.dev'), true);
+  select set_config('test.target', (select id::text from public.users where email = 'test+trainer-a@wowlab.dev'), true);
+  select set_config('test.org', (select id::text from public.organizations where slug = 'wow-lab'), true);
+  select set_config('test.held', (select coalesce(array_agg(role_id), '{}')::text from public.user_org_roles
+    where organization_id = current_setting('test.org')::uuid and user_id = current_setting('test.target')::uuid and role_id is not null), true);
+  select set_config('test.free', (select id::text from public.roles where id <> all (current_setting('test.held')::uuid[]) order by name limit 1), true);
+  create temp table r (k text, v text) on commit drop;
+  grant all on r to authenticated;
+  select set_config('request.jwt.claims', json_build_object('sub', current_setting('test.me'), 'role', 'authenticated')::text, true);
+  select set_config('role', 'authenticated', true);
+  do $$
+  begin
+    insert into public.user_org_roles (organization_id, user_id, role_id, assigned_by)
+    values (current_setting('test.org')::uuid, current_setting('test.target')::uuid, current_setting('test.free')::uuid, current_setting('test.me')::uuid);
+    insert into r values ('direct', 'accepted');
+  exception when others then insert into r values ('direct', 'refused ' || sqlstate);
+  end $$;
+  select set_config('role', 'postgres', true);
+  select 'SABOTAGE: an owner''s direct insert is refused, same assertion as point 10, INSERT granted back' as check_name,
+    (select v from r) as actual, 'refused 42501' as expected, (select v from r) = 'refused 42501' as pass;
+rollback;
