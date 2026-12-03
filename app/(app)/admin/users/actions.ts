@@ -123,29 +123,47 @@ export async function inviteUser(
     }
   }
 
-  const { error: rolesError } = await admin.from("user_org_roles").insert(
-    roleIds.map((roleId) => ({
-      organization_id: orgId,
-      user_id: data.user!.id,
-      role_id: roleId,
-      assigned_by: check.actorUserId,
-    })),
-  );
-
+  // The roles and the "user.invited" audit row go through the caller's OWN
+  // session, not service-role: one transaction, author verified by the
+  // database (app.rpc_set_member_roles, 202612030001, item 210). The
+  // account itself already exists at this point, so a failure here leaves
+  // an account with no membership -- reported on the form, not hidden.
+  const rolesError = await setMemberRoles(orgId, data.user.id, roleIds, "user.invited");
   if (rolesError) {
-    return { ok: false, error: rolesError.message };
+    return { ok: false, error: rolesError };
   }
-
-  await writeAuditLog({
-    organizationId: orgId,
-    actorUserId: check.actorUserId,
-    eventType: "user.invited",
-    targetId: data.user.id,
-    payload: { email, roleIds, isTestAccount },
-  });
 
   revalidatePath("/admin/users");
   return { ok: true };
+}
+
+/**
+ * Replaces a member's roles in one organization through
+ * app.rpc_set_member_roles (202612030001), called with the CALLER's session:
+ * DELETE + INSERT + audit_log in one transaction, and the author is the
+ * verified JWT subject -- in assigned_by, audit_log and row_history alike.
+ * Returns null on success, or an error message.
+ */
+async function setMemberRoles(
+  orgId: string,
+  targetUserId: string,
+  roleIds: string[],
+  event: "user.roles_updated" | "user.invited",
+): Promise<string | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("rpc_set_member_roles", {
+    p_organization_id: orgId,
+    p_user_id: targetUserId,
+    p_role_ids: roleIds,
+    p_event: event,
+  });
+  if (error) return error.message;
+  if (data !== "ok") {
+    return data === "not_permitted"
+      ? "You don't have permission to manage this organization."
+      : `Could not save roles (${String(data)}).`;
+  }
+  return null;
 }
 
 export async function resendInvitation(
@@ -219,63 +237,15 @@ export async function editRoles(
   const check = await assertCanManageOrg(orgId);
   if ("error" in check) return { ok: false, error: check.error };
 
-  // SERVICE_ROLE — privileged, dev-review-required, only reached after the
-  // capability check above. Delete-then-reinsert (rather than a diff) is
-  // deliberate: user_org_roles is audited, so this produces a clean
-  // DELETE + INSERT row_history trail showing exactly what changed.
-  const admin = createServiceRoleClient();
-
-  const { error: deleteError } = await admin
-    .from("user_org_roles")
-    .delete()
-    .eq("organization_id", orgId)
-    .eq("user_id", targetUserId);
-
-  if (deleteError) {
-    return { ok: false, error: deleteError.message };
+  // No service-role here any more (item 210, 202612030001). The function
+  // does delete-then-reinsert in ONE transaction: an empty set keeps the
+  // person a member (the role-less row), a failure leaves the old roles
+  // untouched, and the actor in assigned_by, audit_log and row_history is
+  // the caller's verified session, not a value this code passes.
+  const rolesError = await setMemberRoles(orgId, targetUserId, roleIds, "user.roles_updated");
+  if (rolesError) {
+    return { ok: false, error: rolesError };
   }
-
-  if (roleIds.length > 0) {
-    const { error: insertError } = await admin.from("user_org_roles").insert(
-      roleIds.map((roleId) => ({
-        organization_id: orgId,
-        user_id: targetUserId,
-        role_id: roleId,
-        assigned_by: check.actorUserId,
-      })),
-    );
-
-    if (insertError) {
-      return { ok: false, error: insertError.message };
-    }
-  } else {
-    // Saving with nothing checked must not silently remove this person
-    // from the org — the DELETE above already cleared every role row,
-    // including any prior no-role membership row, so without this insert
-    // they'd end up with zero user_org_roles rows and vanish from the
-    // Members list entirely (202609040003/202609040004: role_id null is
-    // how "member, no role assigned" is represented). Re-insert exactly
-    // that row instead of leaving org membership as a side effect nobody
-    // chose.
-    const { error: insertError } = await admin.from("user_org_roles").insert({
-      organization_id: orgId,
-      user_id: targetUserId,
-      role_id: null,
-      assigned_by: check.actorUserId,
-    });
-
-    if (insertError) {
-      return { ok: false, error: insertError.message };
-    }
-  }
-
-  await writeAuditLog({
-    organizationId: orgId,
-    actorUserId: check.actorUserId,
-    eventType: "user.roles_updated",
-    targetId: targetUserId,
-    payload: { roleIds },
-  });
 
   revalidatePath("/admin/users");
   return { ok: true };

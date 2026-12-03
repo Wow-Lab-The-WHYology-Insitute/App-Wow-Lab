@@ -135,7 +135,7 @@ begin;
   insert into reg values
     ('app.grade_assignment_write', 'writer'), ('app.grid_correction_write', 'writer'),
     ('app.rpc_create_grid_version', 'writer'), ('app.rpc_cancel_session', 'writer'),
-    ('app.rpc_decide_session_lesson_plan', 'writer'),
+    ('app.rpc_decide_session_lesson_plan', 'writer'), ('app.rpc_set_member_roles', 'writer'),
     ('public.handle_deleted_auth_user', 'nulls the column when the account it names is deleted'),
     ('app.correction_statement_author', 'reads only');
   create temp table fns on commit drop as
