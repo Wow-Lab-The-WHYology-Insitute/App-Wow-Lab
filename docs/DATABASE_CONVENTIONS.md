@@ -1328,6 +1328,36 @@ runs inside `run_rls_suite.ts`, on the rows each block actually returns.
   alone must be flagged.
 - **What it cannot see:** the other direction, "a pass on an empty band". That stays a habit.
 
+**One level up: a test that CANNOT fail is not a test (Mihai, 2026-12-03; `OPEN_ITEMS.md` item
+214).** §27 checks that a probe has a control. This checks that the control is LISTENED TO.
+- **The case:** `supabase db query` returns only the last result set that has rows. An assertion
+  in any earlier statement of a block was run and never read. False or true, the suite could not
+  tell.
+  - 19 assertions in 8 blocks, from July and August 2026, never once read by the runner.
+  - One of them was `capability_liveness.sql`'s BEFORE control: a §27 control, written, never
+    checked.
+  - Every "688 passed" counted coverage that included rows nobody read.
+- **The rule:**
+  - **An assertion counts only if the thing that decides pass or fail actually reads it.**
+    "The SQL ran" is not "the result was read".
+  - **The check is built by construction, not by search.** A text scan for "blocks with more than
+    one SELECT" was the first way these were counted, and it is the shape of item 198's audit
+    that missed an unfiltered subquery: a list that may be incomplete, with no way to know.
+  - **The runner runs every statement that can return rows** as the last one of a truncated copy
+    of its block, and fails on any assertion that is not the one read. The only text decision is
+    the closed list of statements the grammar says return nothing.
+  - **The rule has its own live control,** run first, every time: a hidden failing assertion
+    that it must name, and a clean block it must not.
+- **The same idea, three times over in this section:** a probe needs a control (§27); a sabotage
+  needs to flip; a control needs a reader. Each is "show that the outcome could have been
+  different".
+- **Executable:** `scripts/rls_suite_unread.ts` inside `run_rls_suite.ts`; its test is
+  `scripts/test_rls_suite_unread.ts`. A new block cannot reintroduce the defect without failing
+  the suite.
+- **When writing a block:** put every assertion in the LAST statement (`union all`). If the order
+  of side effects matters, collect the earlier results in a temp table that the last statement
+  reads.
+
 **Relation to §24:** §24 says to induce the real mutation rather than reason about the schema.
 §27 says the induced mutation must be built so that its outcome can only mean one thing. Inducing
 the wrong thing faithfully is still the wrong thing.

@@ -427,15 +427,22 @@ is in Romanian; code, comments, commits and this file are in English.
   - **Cătălina's 10 confirmations of 12.11 are real production data,** never trial data. Their
     session ids are listed in the item; no cleanup touches them.
   - **Nothing enforces it:** the accounts stay enabled.
-- **Item 213, NOT BUILT by decision — `resendInvitation`/`disableAccess`/`enableAccess` on
-  service-role.** Author asserted by code, not atomic, audit error unchecked.
-  - **Read from the code, not induced:** nothing checks that the TARGET is a member of `orgId`.
-    So an owner of any org could disable (an account-wide Auth ban) any account. Priority asked
-    of Mihai.
-- **Item 214, MEASURED 2026-12-03 — the suite runner reads only the LAST statement's rows in a
-  block.** 19 assertions in 8 blocks (4 files) were never read; all pass when run alone. A
-  runner check is proposed, not built.
-  - **Until it is:** put every assertion of a new block in its LAST statement (`union all`).
+- **Item 213, NOT FIXED — `resendInvitation`/`disableAccess`/`enableAccess` on service-role.**
+  Author asserted by code, not atomic, audit error unchecked.
+  - **REPRODUCED 2026-12-03 through the deployed app** (`scripts/verify_member_target_check_through_app.ts`):
+    Test Org B's owner banned a wow-lab-only test account, account-wide ("User is banned"),
+    with a control on his own member. Restored the same way. The trace is only in Test Org B's
+    `audit_log`. Nothing checks that the TARGET is a member of `orgId`.
+  - **The fix is a separate decision of Mihai's.** Do not build it unasked.
+  - **`public.users` has no `row_history` trigger** (0 rows ever). A status change leaves no
+    history row at all.
+- **Item 214, BUILT 2026-12-03 — the suite now FAILS on an assertion it does not read.** The CLI
+  returns only the last result set that HAS ROWS. `scripts/rls_suite_unread.ts` runs every
+  row-returning statement as the last of a truncated block and fails on an unread assertion, or
+  on one that returns nothing. It found 19 (+1 false positive, fixed in the rule), and all 8
+  blocks were rewritten.
+  - **Write every assertion of a new block in its LAST statement** (`union all`, or a temp table
+    the last statement reads).
 - **Item 211, MEASURED 2026-11-27 — a reminder to trainers. Nothing built. POSTPONED (item 212).**
   - **What a message would contain:** Cătălina 8 (from 16.11), Lorina 12 (from 14.10, the item 152
     pair), Teodora 0 (and no future sessions).
@@ -500,6 +507,10 @@ If the above list looks stale (dates have passed, an item below has clearly move
     a correction is a new version (§26), and a session not to be paid is cancelled.
   - **If one is ever truly needed,** the migration says so in its header, with the reason, like
     any other §23-style deliberate act.
+- **The suite also fails on UNREAD assertions** (`scripts/rls_suite_unread.ts`, item 214). A live
+  self-check runs first. Probes that returned rows are cached by their exact SQL in
+  `scripts/rls_suite_unread_cache.json`, which is committed; `RLS_SUITE_UNREAD_FULL=1` ignores it.
+  Its test: `npx tsx scripts/test_rls_suite_unread.ts`.
 - **The suite also enforces §27** (`scripts/test_controls_check.ts`, item 210). A new test block
   that asserts a refusal must carry a control row, or declare `-- §27 control: point N` or
   `-- §27 control: none -- <reason>` in its header comment. Fixing an old one means lowering

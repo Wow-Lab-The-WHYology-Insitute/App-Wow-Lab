@@ -12852,6 +12852,27 @@ door.
 - **`resendInvitation`, `disableAccess` and `enableAccess`** are item 213 below, not built, per
   Mihai.
 
+**Round 17, 2026-12-03 — the two refusal-text defects above, FIXED (Mihai: "repara, mic", one
+commit, the same family as item 165).**
+- **The access-denied page** (`components/ui/access-denied.tsx`) no longer names a capability key:
+  - RO: "Nu ai dreptul să administrezi membrii în nicio organizație."
+  - EN: "You don't have the right to manage members in any organization."
+  - Mihai's wording was "...acestei organizații"; the page has no organization in hand (it is
+    shown when the person manages none), so "în nicio organizație" keeps his sentence and fits
+    the case.
+- **The action refusal** is his sentence exactly: "Nu ai dreptul să administrezi membrii acestei
+  organizații."
+- **Language:** `actions.ts` now returns an `errorKey` for every refusal it writes itself (not
+  signed in, no permission, email and role required, invite failed, user not found, roles not
+  saved). The screen shows it through `adminUsersDict` in the reader's language. `error` stays as
+  the English fallback.
+- **Not translated, by construction:** a message passed through from Auth or the database. It has
+  no key, so it is shown as it came.
+- **The same defect, seen and NOT fixed (not asked):** the finance and payroll access-denied texts
+  still name `finance.operations.*` / `finance.reporting.*`.
+- **Checked:** `tsc` and `next build` clean. Not yet walked on the deployed app: that needs the
+  push.
+
 **Blocked on:** nothing on this item's built parts. **Lives in:** `docs/DATABASE_CONVENTIONS.md` §17–§27 (§27 carries the general
 consequence and the check; §19 the pending test; the re-reading log at the end), item 147 above
 (the stale §17 example), `scripts/test_controls_check.ts`, `scripts/run_rls_suite.ts`.
@@ -13038,7 +13059,7 @@ item 164; item 199; item 183.
 
 ---
 
-### 213. Resend, disable and enable stay on service-role, with the author asserted by code — NOT BUILT, by decision (2026-12-03)
+### 213. Resend, disable and enable stay on service-role, with the author asserted by code — NOT BUILT, by decision (2026-12-03) — POINT 4 REPRODUCED the same day: an owner of one organization disables an account of another; point 3 CORRECTED
 
 Mihai: *"item propriu, NU construi acum. E aceeasi clasa cu ce tocmai am reparat, dar nu scriu
 roluri, deci e mai putin grav. Scrie-l cu ce ai masurat deja."* **Point 4 below changes the "less
@@ -13057,8 +13078,12 @@ serious" premise, and is named as such.** It was read from the code, not induced
    A failure between them leaves the act done with no record. **`writeAuditLog`'s result is never
    checked,** so a failed audit insert still returns `ok` to the screen. `resendInvitation` has
    the same shape: the link is sent, then the audit row is written.
-3. **The `users.status` UPDATE runs as service-role,** so `row_history` records it with a NULL
-   actor. That is §23's INCIDENTAL species: there is no reason beside the write.
+3. **~~The `users.status` UPDATE runs as service-role, so `row_history` records it with a NULL
+   actor.~~ WRONG, corrected the same day from the catalog:** `public.users` has no
+   `row_history` trigger at all (its only trigger is `users_set_updated_at`), and `row_history`
+   holds 0 rows for `users`, ever. A disable or enable leaves NO `row_history` row, not a NULL-actor
+   one. The only trace is the `audit_log` insert, whose result is never checked (point 2). The
+   sentence was written from what service-role writes usually do here, not from this table.
 4. **NEW, READ FROM THE CODE, NOT INDUCED (§24: this is a reading, not a proof). Nothing checks
    that the TARGET belongs to the organization.**
    - **What the gate does:** `assertCanManageOrg(orgId)` checks that the CALLER holds
@@ -13095,9 +13120,58 @@ waits on anything. Asked of Mihai, not done.
 item 210 (the role-writes fix this is the remainder of); item 198; item 21 (`users.status` gates
 nothing; the Auth ban is what gates sign-in); §23.
 
+**POINT 4 REPRODUCED, 2026-12-03, through the deployed app. Not fixed: the repair is a separate
+decision (Mihai: "Daca se reproduce, raporteaza si opreste-te").**
+
+**Mihai's correction of his own classification, written as he gave it:** *"'mai putin grav' era
+clasificarea mea si era gresita - am sortat dupa 'nu scrie roluri', cind axa corecta e ce face
+actiunea unei persoane."* The axis is what the action does to a PERSON. A role write stayed inside
+the caller's organization; a disable locks a person out of everything.
+
+**How:** `scripts/verify_member_target_check_through_app.ts`, a real session of Test Org B's
+Organization Owner (`test+user-b`), the server actions POSTed to app.wowlab.ro.
+- **The control target:** `maxdigitalro+trainerwalk`, a Test Org B trainer.
+- **The probe target:** `test+ui-contract-admin@wowlab.dev`, a member of wow-lab ONLY, with an Auth
+  account. It is not on the owner's `/admin/users` page.
+- **Both were `active` and unbanned before and after.** Sign-in was attempted only while each was
+  disabled, so no session was created for either.
+
+| # | call (caller: Test Org B's owner) | result | what it did |
+|---|---|---|---|
+| 1 | CONTROL: `disableAccess(Test Org B, own trainer)` | `{"ok":true}` | banned until 2126; `users.status = disabled`; the trainer's sign-in fails: "User is banned" |
+| 1 | CONTROL: `enableAccess(Test Org B, own trainer)` | `{"ok":true}` | unbanned, `active` |
+| 2 | `disableAccess(wow-lab, wow-lab-only account)` | `{"ok":false,"error":"You don't have permission to manage this organization."}` | nothing: the caller check, the only check there is |
+| 3 | **PROBE: `disableAccess(Test Org B, wow-lab-only account)`** | **`{"ok":true}`** | **banned until 2126, `users.status = disabled`, the person's sign-in fails: "User is banned"** |
+| 3 | `enableAccess(Test Org B, wow-lab-only account)`, also the restore | `{"ok":true}` | unbanned, `active` |
+
+- **What the person would have seen:** they cannot sign in at all, to any organization. Their own
+  organization's administrators did nothing.
+- **Where the trace is:** two `audit_log` rows, `user.disabled` and `user.enabled`, actor = Test Org
+  B's owner, in **Test Org B's** `audit_log`. wow-lab's own `audit_log` has nothing. wow-lab's
+  owner would see a disabled member and no record of why. That last part is read from the column
+  (`users.status` is global), not walked through wow-lab's screen.
+- **The precondition, measured:** the caller has to know the target's user id. Test Org B's
+  owner's own session cannot read it from `users`: a filter on email gives `permission denied for
+  table users` (the column grant), and a filter on the id gives 0 rows. Other places an id could
+  leak from were NOT measured. This narrows who can do it; it does not make it safe. A user id is
+  not a secret, and it is not designed as one.
+- **NOT induced:** `resendInvitation`. It would send a real email. It takes the same unchecked
+  `targetUserId`, read from the code.
+
+**A §27 catch on the way, recorded because it is the convention's exact case.**
+- **The first run aimed the probe at `test+trainer-a@wowlab.dev`.** It has a `public.users` row
+  but NO Auth account.
+- **The probe came back `{"ok":false,"error":"User not found"}`.** Read on its own, that is "the
+  code refuses a target outside the organization", i.e. not reproduced.
+- **It was Auth refusing a missing account.** The membership was never in question. The
+  generateLink attempt in the same run failed the same way, which is what gave it away. Nothing
+  was written: no ban, no `audit_log` row.
+- **The script now refuses a target without an Auth account before probing.** This is §27's
+  protection rule: name WHICH mechanism refused.
+
 ---
 
-### 214. The suite runner reads only the LAST statement's rows in a block — 19 assertions in 8 blocks were never read (measured 2026-12-03)
+### 214. The suite runner reads only the LAST statement's rows in a block — 19 assertions in 8 blocks were never read (measured 2026-12-03) — the RULE BUILT the same day, and the blocks it named rewritten
 
 **Found while reworking `rls_ws_d_write.sql` block 1 for item 210 round 16.** The RPC check added
 there printed no row.
@@ -13142,8 +13216,84 @@ bodies respected, and counted the statements that produce `check_name` rows.
 - **The SABOTAGE for (a):** a block whose first assertion is false and whose last is true must
   fail the suite.
 
-**Blocked on:** Mihai. **Lives in:** `scripts/run_rls_suite.ts` (`classify` reads `rows` of one
-result set); the 4 files above; item 210 (the runner's other rules); §27.
+**DECIDED and BUILT, 2026-12-03 (Mihai): the rule first, then the repair, in that order.**
+*"Construieste intii regula din runner ... ruleaz-o, si NUMARUL PE CARE IL PRODUCE EA e numarul
+real. Nu porni de la 19. Daca l-ai gasit cautind blocuri cu mai multe SELECT-uri, aia e aceeasi
+scanare care la item 198 a ratat filtrul din subinterogare - lista poate fi incompleta si n-ai cum
+sa stii."* The table above came from exactly such a scan. It looked for `check_name` in
+statements starting with SELECT or WITH, and it could not see an assertion without `check_name`,
+an `insert ... returning`, a VALUES list, or a leading block comment.
+
+**How the rule finds them: by execution, not by reading the SQL**
+(`scripts/rls_suite_unread.ts`, inside `run_rls_suite.ts`):
+- **The one text decision is conservative and closed.** A statement is skipped only if the
+  grammar guarantees it returns no rows: BEGIN, SET, CREATE, DO and the rest of a fixed list; a
+  DML statement with no RETURNING; a WITH whose MAIN statement is such a DML.
+- **Every other statement is RUN** as the last statement of a truncated copy of its block (the
+  statements before it, a marker row, the statement, ROLLBACK). What it returns is read.
+- **An unread assertion** is a statement whose rows have a `pass` column (the runner's own
+  definition of an assertion) and that is not the block's last row-returning statement.
+- **A second fact, measured while building it:** the CLI returns the last result set that HAS
+  ROWS, not the last statement's. A block whose last SELECT returned nothing came back with the
+  previous SELECT's rows.
+  - **So an empty last assertion is silent:** the suite reads an earlier one in its place.
+  - **The marker row** before each probed statement shows "returned nothing" as the marker,
+    instead of crediting the statement with earlier rows.
+  - **Returning nothing is UNDETERMINED and fails the suite,** like an error in the truncated
+    block: in both cases the probe measured nothing.
+- **Its own control, live, at the start of every run, never cached:**
+  - SABOTAGE: a failing assertion hidden behind a passing one. It must be named.
+  - Control: a block whose only assertion is last. Nothing may be named.
+  - An empty last assertion. Both statements must be named.
+  - If the self-check fails, the suite fails: a rule that cannot see here cannot see anywhere.
+- **Its offline test:** `scripts/test_rls_suite_unread.ts`. It runs against a simulator of the
+  CLI's measured behaviour and starts with two sabotages: a probe that reads only what the suite
+  reads, and a probe that returns nothing. Both must fail the self-check.
+- **Cost and cache:** 980 probes over 212 blocks. The first run had 981: 753 CLI calls, plus 228
+  whose exact SQL had already been run in that same run (shared block openings). The duration was not
+  measured. A probe that returned rows is cached by the sha256 of the exact SQL run, as its
+  column names (`scripts/rls_suite_unread_cache.json`). Changing any statement up to the probed
+  one re-runs it. "Is it the last one" is never cached: it is judged from the block as it is now.
+  `RLS_SUITE_UNREAD_FULL=1` ignores the cache.
+- **Its limit, named:** the cache trusts that a statement's column names follow from its text. A
+  `select *` over a table that later gains a `pass` column would keep its old cached answer until
+  the full run.
+
+**The number the rule produced, on its first run (2026-12-03): 20 findings.**
+- **19 unread assertions,** the same 19 in the same 8 blocks as the table above. This time the
+  match is established by a method that could have found more.
+- **1 UNDETERMINED:** `grid_correction.sql` block 1, statement 7. It was the rule's own false
+  positive: `with ins as (insert ... returning ...) insert into s select ...` returns nothing, and
+  the first version probed every WITH. The rule now judges a WITH by its main statement. The
+  case is in the offline test, and the statement count fell from 981 to 980.
+- **Self-check:** 3/3 PASS. The suite ended FAILED, exit 1, with 688 assertions passing.
+
+**The 8 blocks, rewritten:**
+- **Six pure-read blocks** (`rls_d0_helpers.sql` 1–3, `rls_ws_d_read.sql` 1–3) are one statement
+  each now, joined with `union all`. `actual`/`expected` are cast to text, since their types
+  differed between the joined SELECTs.
+- **Two blocks where order matters** keep their earlier results in a temp table, read by the last
+  statement:
+  - `capability_liveness.sql` 1: the BEFORE control, taken before the role change;
+  - `rls_ws_d_write.sql` 1: the UPDATE and the `row_history` check. A statement does not see its
+    own trigger's rows, so these two cannot share one statement.
+- **Each was run alone first:** 28 rows read where 8 were read before, all PASS.
+- **Second run, after the rewrite:** the unread check found 0, with 707 passing (688 + the
+  19). **The suite still FAILED, on §27.** `rls_ws_d_read.sql` block 3's cross-org probe ("user_b:
+  legal_entities for wow-lab returns 0 rows") had never been read, so the §27 check had never seen
+  that it had no control. The first rows ever read exposed the next gap: one rule's blind spot
+  hid another rule's finding.
+  - **Fixed with a real control,** not a baseline raise: the same query on Test Org B's own
+    legal entities must see rows (it sees 2). The existing own-org `org_settings` row is the
+    control it always was, now labelled as one.
+- **Third run: Suite PASSED, 708 passed** (707 + the new control), 0 unread findings, §27 back to
+  42 baseline-checked. Self-check 3/3. 961 probes now (19 fewer statements after the merges): 1
+  run, 960 from the cache.
+
+**Blocked on:** nothing. **Lives in:** `scripts/rls_suite_unread.ts`,
+`scripts/test_rls_suite_unread.ts`, `scripts/run_rls_suite.ts`,
+`scripts/rls_suite_unread_cache.json`; the 4 files above; item 210 (the runner's other rules);
+§27 (the "one level up" addendum).
 
 ---
 
