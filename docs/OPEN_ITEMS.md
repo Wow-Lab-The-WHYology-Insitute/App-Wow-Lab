@@ -12525,18 +12525,27 @@ writers' code:
 | `wow-lab-test-b`, 2026-09-15 (a test fixture) | 1 | no |
 | the 2026-08-12 cascade check (a test account) | 1 | yes, its own `test.cascade_check` event |
 
-**So Mihai's premise is half right.**
-- **What is true:** the database neither imposes nor records the author. `row_history` has NULL
-  for every one of them.
-- **What is not true:** "not recorded" in general. The application records the actor in
-  `audit_log` on every save it makes: 7 of 7, and `user.invited` 26 of 26.
-- **Why that is still weak:**
+**The real finding is ATOMICITY, not a missing author.**
+- **The defect:**
   - **It is three separate requests.** `editRoles` sends DELETE, then INSERT, then the
     `audit_log` insert.
   - **The `audit_log` insert's error is never checked.**
   - **Nothing ties the event to the history row.**
   - **A failure between DELETE and INSERT strips the person of every role.** It also removes
     their membership. Nothing undoes it.
+- **CORRECTED PREMISE (Mihai and Claude, 2026-12-03).** The author of a role change IS
+  recorded: in `audit_log`, by the application, on every save it makes (7 of 7 role saves,
+  26 of 26 invites).
+  - **What was propagated:** Mihai's round-14 wording, "nici impus de baza, nici inregistrat"
+    (neither imposed by the database nor recorded).
+  - **Where it came from:** Claude's own round-13 report, "46 din 46 de la /admin/users",
+    which left `audit_log` out.
+  - **Who carried it:** both of us. Mihai, on reading this: "Amindoi am propagat-o."
+  - **What is true of it:** only half. The DATABASE neither imposed nor recorded the author,
+    and `row_history` had NULL. The record existed, but as a separate, unchecked write.
+  - **What the fix is therefore about:** atomicity and verification. It never was about adding
+    a record that did not exist.
+  - **The fix:** built 2026-12-03, `202612030001`; see "Round 15" below.
 
 **What `/admin/users` sets today.**
 - **`assigned_by`:** set explicitly to `check.actorUserId` on all 3 inserts (`inviteUser`,
@@ -12669,7 +12678,7 @@ nothing built (Mihai's retry was conditional on a rate limit).**
     lasted 15 minutes.
   - **The suite has no timeout of its own** (`execFileSync` without `timeout`). One block can
     hold the run for 10 minutes.
-- **Proposed, not built (Mihai decides):**
+- **Proposed 2026-11-27; DECIDED and BUILT 2026-12-03 (see "Round 15" below):**
   1. **A separate verdict class.** A block whose CLI error is `LoginRole*` or
      `ConnectTempRole*` NEVER RAN: the error comes before any SQL, so the BEGIN/ROLLBACK was
      never reached. It is reported as `INFRA: did not run`, never as FAILED and never as
@@ -12678,8 +12687,95 @@ nothing built (Mihai's retry was conditional on a rate limit).**
      on every run, as §27's "declared none" is.
   3. **Its own test, a SABOTAGE first:** an assertion failure must NEVER be retried.
 
-**Blocked on:** nothing for `assigned_by` (built). Mihai, for the role-author options (a/b/c above)
-and for the suite's infrastructure verdict (1–3). **Lives in:** `docs/DATABASE_CONVENTIONS.md` §17–§27 (§27 carries the general
+**Round 15, 2026-12-03 — both BUILT (Mihai: "(c)", and "INFRA: construieste, cu o adaugire").**
+
+**1. Role assignment through `app.rpc_set_member_roles` (`202612030001`).** It is SECURITY DEFINER
+with its own gate, called with the CALLER's session.
+- **What it does, in ONE transaction:**
+  - DELETE the person's rows in the organization;
+  - INSERT the new set (an empty set gives the role-less membership row);
+  - write the `audit_log` row.
+- **The actor:** `app.current_user_id()`, the JWT subject PostgREST verified, never a
+  parameter. It goes into `assigned_by`, into `audit_log`, and through the existing trigger into
+  `row_history`. This is why (b) was refused: a header would carry an actor the application
+  asserts.
+- **The gate:** the INSERT policy's own predicate (platform owner, or `org.members.manage` in
+  that organization), because a DEFINER function bypasses RLS (`postgres` has BYPASSRLS).
+- **The audit payload is read from the database,** never sent by the client.
+- **Events:** `user.roles_updated` and `user.invited` only.
+- **`/admin/users`:**
+  - **`editRoles`** no longer uses service-role at all.
+  - **`inviteUser`** uses service-role only to create the account (`inviteUserByEmail`) and to
+    write the new person's profile fields. Its roles and its `user.invited` row go through the
+    RPC.
+- **Still service-role, named:** `resendInvitation`, `disableAccess` and `enableAccess`. Their
+  `audit_log` actor is still asserted by code, with the error unchecked; they are not role
+  writes.
+- **Test: `db/tests/member_roles_rpc.sql`, 9 points.** Written first; all 9 blocks failed
+  against the live schema (the function did not exist).
+  - **Point 1:** the control, plus the verified author in all three places.
+  - **Point 2:** a Trainer is refused.
+  - **Point 3:** cross-org is refused, with a control.
+  - **Point 4:** ATOMICITY, induced. An unknown role id makes the INSERT fail after the DELETE;
+    the call fails 23503, and the person keeps the very same rows with no audit entry.
+  - **Point 5:** no signed-in caller is refused.
+  - **Point 6:** an empty set gives the role-less membership row.
+  - **Point 7:** the events.
+  - **Points 8 and 9:** SABOTAGEs (the gate removed; the actor not from the JWT). Both flip.
+- **`actor_pinned_to_caller.sql` point 4 registers the new writer,** as that class test
+  requires.
+- **Not changed, named:**
+  - `authenticated` keeps direct INSERT on `user_org_roles` (pinned). Making the RPC the only
+    path is a separate decision.
+  - An invite whose role call fails leaves an account with no membership. It is shown on the
+    form, not hidden.
+  - Nothing stops removing the last Organization Owner.
+
+**2. The suite: per-block timeout, the INFRA verdict, and retry only for INFRA.** The rules are in
+`scripts/rls_suite_block.ts`; the test is `scripts/test_rls_suite_block.ts` (no database).
+- **Timeout on EVERY block (Mihai's addition), a separate defect from the network window:**
+  `RLS_SUITE_BLOCK_TIMEOUT_S`, default 180 s.
+  - **Run directly:** the CLI binary is resolved as `node_modules/supabase/dist/supabase.js`
+    resolves it and run directly. Killing `npx` would leave the binary, the process holding the
+    stuck connection, alive.
+  - **A timed-out block is a FAILURE,** never retried: it may have been mid-SQL.
+- **INFRA:** the CLI codes `LegacyDbConfigLoginRoleNetworkError`, `...LoginRoleStatusError` (a 429
+  would land here) and `...ConnectTempRoleError`. They are raised before any SQL, so the block
+  never ran.
+  - **Retries:** up to 3 attempts, waiting 60 s and then 180 s.
+  - **If it still did not run:** "DID NOT RUN (infrastructure)", neither passed nor failed.
+- **The final line.** The last two lines are the counts (INFRA on the same line as the passes)
+  and the verdict. That is never "PASSED" while a block did not run: it reads `Suite INCOMPLETE:
+  N block(s) DID NOT RUN (infrastructure). This is NOT a pass.`
+  - **Exit code:** 3 (2 stays the lock's).
+  - **Retries:** every one is counted on the final line, even when everything then ran.
+- **The test starts with the SABOTAGE.**
+  - A retry-everything rule is caught.
+  - SQL errors, P0001 reports, timeouts and failed assertions are never retried.
+  - A message that only mentions the login role is not INFRA; the code decides.
+  - A 30 s process is killed by a 1 s timeout, with a control.
+  - The REAL rule, sabotaged by hand (`isRetryable` widened), failed 6 checks, and was then
+    restored.
+- **Measured side effect:** the binary run directly answers a query in about 2 s, against 4–7 s
+  through `npx`.
+- **Suite after both,** run with the new runner and the migration applied:
+  - **The last line:** "683 passed, 0 failed, 0 block error(s), 0 timed out, 0 DID NOT RUN
+    (infrastructure), 0 retried, across 38 files. Suite PASSED."
+  - **How 683 adds up:** 662 plus `member_roles_rpc.sql`'s 21 checks.
+  - **Block times:** no block took 60 s or more, so the 180 s timeout is far above every normal
+    block.
+  - **The §27 line is unchanged:** 42 baseline-checked, 1 declared none.
+  - **Named:** the INFRA path did not fire on this run, because there was no window. It is
+    proven by the fixtures in `test_rls_suite_block.ts`, not yet by a live occurrence.
+
+**If the hanging window comes back, the next step (Mihai, not to be re-diagnosed from zero):** run
+the suite ONCE from a different network, not the `172.20.10.x` hotspot range.
+- **If it does not recur there:** the cause is local.
+- **If it does:** the cause is Supabase's side. Check status.supabase.com for the same minutes,
+  and keep the CLI error codes and times (the runner now prints both for every retry).
+
+**Blocked on:** nothing on this item's built parts. Open, named: whether `/admin/users`' direct
+INSERT grant is revoked so the RPC is the only path (Mihai). **Lives in:** `docs/DATABASE_CONVENTIONS.md` §17–§27 (§27 carries the general
 consequence and the check; §19 the pending test; the re-reading log at the end), item 147 above
 (the stale §17 example), `scripts/test_controls_check.ts`, `scripts/run_rls_suite.ts`.
 

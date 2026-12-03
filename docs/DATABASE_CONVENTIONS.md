@@ -553,9 +553,17 @@ did the second through a live code path, measured 2026-11-16, before this was wr
   `202611270002` revokes the whole UPDATE grant from app users. Changing `role_id` in place
   would be a new assignment hidden inside the old act. Test points 14 and 15; the waiting list
   is empty.
-- **What the database still cannot see:** `/admin/users` writes roles through `service_role`.
-  RLS and grants never apply there, so the author on that path rests on application code
-  (`OPEN_ITEMS.md` item 210, round 14: the options, and §23's two species of NULL).
+- **Role writes go through `app.rpc_set_member_roles` since 2026-12-03 (`202612030001`).**
+  `/admin/users` used to write them through `service_role`, where no grant or RLS applied and
+  `row_history` recorded NULL (§23's incidental species).
+  - **Now:** one DEFINER function, called with the caller's own session. DELETE, INSERT and
+    `audit_log` run in one transaction.
+  - **The actor:** the verified JWT subject, never a parameter. It is the same in
+    `assigned_by`, `audit_log` and `row_history`.
+  - **Its gate:** the INSERT policy's predicate.
+  - **The general form:** when a write must bypass RLS, it goes through a DEFINER function that
+    takes the actor from `app.current_user_id()`. It never goes through a privileged client that
+    passes the actor as a value. (`OPEN_ITEMS.md` item 210, rounds 14 and 15.)
 
 **Lives in:** `OPEN_ITEMS.md` items 152, 157, 159 and 199; §17 (the general form — a correct decision
 with a wrong reason); `supabase/migrations/202610200007_correct_cancellation_actor.sql`.

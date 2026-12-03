@@ -394,19 +394,25 @@ is in Romanian; code, comments, commits and this file are in English.
       act is a new row. A row recording a current STATE gets "set last by".
     - **`user_org_roles`, BUILT (`202611270002`):** immutable for app users, with the UPDATE
       grant revoked. A role change is DELETE plus a new row.
-    - **Role changes through `/admin/users` (service-role):** `row_history` has a NULL actor.
-      The real actor is only in `audit_log`, written separately with its error ignored. Item 210
-      reports the options, and nothing is built:
-      - `set_config`: impossible across separate requests;
-      - a header read only for `service_role`: the actor is asserted, not verified;
-      - a DEFINER RPC: atomic, with the real actor.
+    - **Role assignment, BUILT 2026-12-03 (`202612030001`):** `app.rpc_set_member_roles`, a
+      DEFINER function with its own gate, called with the caller's session. DELETE, INSERT and
+      `audit_log` run in one transaction, and the actor is the verified JWT subject.
+      - **Service-role is left only for creating the account in `inviteUser`,** and for
+        resend, disable and enable, which are not role writes.
+      - **Test:** `db/tests/member_roles_rpc.sql`.
+      - **The correction:** the author WAS recorded, in `audit_log` by the app. The real defect
+        was atomicity.
     - **§23 has two species of NULL now.** A NULL with no reason beside the write is a defect,
       never §23.
-  - **Suite TransportError (2026-11-27):** NOT a rate limit (no 429; ~10 calls a minute
-    against 120). It is a window of about 15 minutes in which CLI calls hang 90–600 s.
-    - **Proposed, not built:** an `INFRA: did not run` verdict class, distinct from FAILED,
-      with a retry only for that class. Until then, a block that ERRORS at login is NOT a pass;
-      rerun it and say that you did.
+  - **The suite, BUILT 2026-12-03:**
+    - every block has a hard timeout (default 180 s; a timeout is a failure);
+    - CLI errors raised before any SQL are retried, and if the block still did not run it is
+      `DID NOT RUN (infrastructure)`;
+    - the final line then says INCOMPLETE, never PASSED (exit 3).
+    - The rules are in `scripts/rls_suite_block.ts`, and their test, which starts with a
+      SABOTAGE, is `scripts/test_rls_suite_block.ts`.
+    - **If the 2026-11-27 hanging window recurs:** run the suite once from another network
+      before diagnosing anything (item 210).
   - **Documentation, recognised as such:** §17, §17b and §21. §17's stale example is entry 1 of
     the re-reading log at the end of `DATABASE_CONVENTIONS.md`.
 - **Item 211, MEASURED 2026-11-27 — a reminder to trainers. Nothing built.**
@@ -477,6 +483,14 @@ If the above list looks stale (dates have passed, an item below has clearly move
   that asserts a refusal must carry a control row, or declare `-- §27 control: point N` or
   `-- §27 control: none -- <reason>` in its header comment. Fixing an old one means lowering
   that file's number in `BASELINE`.
+- **Suite exit codes:**
+  - 0 passed;
+  - 1 failed (an assertion, an error or a TIMEOUT);
+  - 2 refused by the lock;
+  - 3 INCOMPLETE: some block DID NOT RUN, because the CLI failed before any SQL even after
+    retries.
+  **3 is not a pass:** rerun, and say that you did. `RLS_SUITE_BLOCK_TIMEOUT_S`,
+  `RLS_SUITE_INFRA_ATTEMPTS` and `RLS_SUITE_INFRA_BACKOFF_S` tune it.
 - `npx tsx scripts/run_rls_suite.ts` — the full RLS + business-logic test suite
   (`db/tests/*.sql`). Run after any migration touching `CREATE POLICY`/`ALTER POLICY`/
   `DROP POLICY`, or any migration renaming/dropping a column a policy or test reads. Takes several
