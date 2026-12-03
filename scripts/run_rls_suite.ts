@@ -39,21 +39,33 @@
  * is exactly the shape of the transient "failed to connect as temp role"
  * block errors seen that day on two unrelated files, gone on the next,
  * non-concurrent run.
+ *
+ * Three outcomes besides pass/fail, since 2026-12-03 (item 210):
+ *   - TIMED OUT: every block has a hard timeout (RLS_SUITE_BLOCK_TIMEOUT_S,
+ *     default 180). A failure, never retried.
+ *   - DID NOT RUN (infrastructure): the CLI failed before any SQL (login
+ *     role / temp-role connect). Retried; if it still did not run, it is
+ *     neither passed nor failed, and the suite ends INCOMPLETE (exit 3).
+ *   - The last two lines are the counts and the verdict; "did not run" is
+ *     on both. Rules and their test: rls_suite_block.ts,
+ *     test_rls_suite_block.ts.
  */
 
 import { readFileSync, writeFileSync, mkdtempSync, rmSync } from "fs";
 import { join } from "path";
 import { tmpdir } from "os";
-import { execFileSync } from "child_process";
 import { acquireSuiteLock } from "./rls_suite_lock";
 import { checkControls, againstBaseline, type CheckedBlock } from "./test_controls_check";
+import {
+  execWithTimeout,
+  resolveCliBinary,
+  runWithRetry,
+  sleepSync,
+  verdict,
+  type BlockResult,
+} from "./rls_suite_block";
 
 const TESTS_DIR = "db/tests";
-
-type Row = { check_name?: string; pass?: boolean; actual?: unknown; expected?: unknown };
-type BlockResult =
-  | { kind: "error"; message: string }
-  | { kind: "rows"; rows: Row[] };
 
 // The comment lines between one block's `rollback;` and the next `begin;`
 // are that block's header: where it says which point it is and, for §27,
@@ -80,49 +92,24 @@ function splitBlocks(sql: string): { sql: string; header: string }[] {
   return blocks;
 }
 
-function runBlock(blockSql: string, tmpDir: string, index: number): BlockResult {
+const BLOCK_TIMEOUT_S = Number(process.env.RLS_SUITE_BLOCK_TIMEOUT_S ?? 180);
+const INFRA_ATTEMPTS = Number(process.env.RLS_SUITE_INFRA_ATTEMPTS ?? 3);
+const INFRA_BACKOFF_S = (process.env.RLS_SUITE_INFRA_BACKOFF_S ?? "60,180").split(",").map(Number);
+
+// One block: the CLI binary run directly with a hard timeout, an INFRA error
+// (raised before any SQL) retried, nothing else retried. rls_suite_block.ts
+// holds the rules and their test.
+function runBlock(cli: string, blockSql: string, tmpDir: string, index: number): { result: BlockResult; attempts: number } {
   const path = join(tmpDir, `block_${index}.sql`);
   writeFileSync(path, blockSql);
-  let stdout: string;
-  try {
-    stdout = execFileSync("npx", ["supabase", "db", "query", "--linked", "--file", path], {
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "pipe"],
-    });
-  } catch (err: unknown) {
-    // Non-zero exit -- supabase CLI writes its JSON error to stdout, but
-    // execFileSync throws with it on .stdout of the error object.
-    const e = err as { stdout?: string; stderr?: string; message?: string };
-    stdout = e.stdout ?? e.stderr ?? e.message ?? String(err);
-  }
-  const m = stdout.match(/\{[\s\S]*\}/);
-  if (!m) {
-    return { kind: "error", message: stdout.trim().slice(0, 500) };
-  }
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(m[0]);
-  } catch {
-    return { kind: "error", message: `Could not parse response JSON: ${stdout.trim().slice(0, 500)}` };
-  }
-  const obj = parsed as { rows?: Row[]; error?: { message?: string } };
-  if (obj.error) {
-    // A block that ends in `raise exception '%', report;` as its own
-    // reporting convention surfaces here as a P0001 error whose message
-    // IS the report -- extract embedded PASS/FAIL lines rather than
-    // treating this as a hard failure.
-    const msg = obj.error.message ?? "";
-    const passFailLines = msg.match(/\d+[a-z]?\.\s*(PASS|FAIL)[^\n]*/g);
-    if (passFailLines && passFailLines.length > 0) {
-      const rows: Row[] = passFailLines.map((line) => ({
-        check_name: line.replace(/^\d+[a-z]?\.\s*(PASS|FAIL)\s*-\s*/, ""),
-        pass: /^\d+[a-z]?\.\s*PASS/.test(line),
-      }));
-      return { kind: "rows", rows };
-    }
-    return { kind: "error", message: msg.slice(0, 500) };
-  }
-  return { kind: "rows", rows: obj.rows ?? [] };
+  return runWithRetry(() => execWithTimeout(cli, ["db", "query", "--linked", "--file", path], BLOCK_TIMEOUT_S), {
+    timeoutSeconds: BLOCK_TIMEOUT_S,
+    attempts: INFRA_ATTEMPTS,
+    backoffSeconds: INFRA_BACKOFF_S,
+    sleep: sleepSync,
+    onRetry: (r, attempt, wait) =>
+      console.log(`  block ${index + 1}: INFRA (${r.code}) on attempt ${attempt}, the block did not run -- retrying in ${wait} s`),
+  });
 }
 
 function main() {
@@ -141,10 +128,15 @@ function main() {
     .filter((f: string) => f.endsWith(".sql"))
     .sort();
 
+  const cli = resolveCliBinary();
   const tmpDir = mkdtempSync(join(tmpdir(), "rls-suite-"));
   let totalPass = 0;
   let totalFail = 0;
   let totalErrors = 0;
+  let totalTimedOut = 0;
+  let totalInfra = 0;
+  let totalRetried = 0;
+  const notRun: string[] = [];
   const failures: string[] = [];
   const checked: CheckedBlock[] = [];
 
@@ -156,7 +148,23 @@ function main() {
       console.log(`\n${file} (${blocks.length} block${blocks.length === 1 ? "" : "s"})`);
 
       blocks.forEach(({ sql: block, header }, i) => {
-        const result = runBlock(block, tmpDir, i);
+        const t0 = Date.now();
+        const { result, attempts } = runBlock(cli, block, tmpDir, i);
+        totalRetried += attempts - 1;
+        const secs = Math.round((Date.now() - t0) / 1000);
+        if (secs >= 60) console.log(`  block ${i + 1}: slow, ${secs} s over ${attempts} attempt(s)`);
+        if (result.kind === "infra") {
+          totalInfra++;
+          console.log(`  block ${i + 1}: DID NOT RUN (infrastructure, ${result.code}) after ${attempts} attempt(s) -- neither passed nor failed`);
+          notRun.push(`${file} block ${i + 1}: ${result.code} -- ${result.message.split("\n")[0]}`);
+          return;
+        }
+        if (result.kind === "timeout") {
+          totalTimedOut++;
+          console.log(`  block ${i + 1}: TIMED OUT after ${result.seconds} s (killed; may have been mid-SQL, so it counts as a failure)`);
+          failures.push(`${file} block ${i + 1}: TIMED OUT after ${result.seconds} s`);
+          return;
+        }
         if (result.kind === "error") {
           totalErrors++;
           const msg = `  block ${i + 1}: ERROR — ${result.message}`;
@@ -210,14 +218,25 @@ function main() {
   if (process.env.RLS_SUITE_DUMP) writeFileSync(process.env.RLS_SUITE_DUMP, JSON.stringify(checked, null, 1));
 
   console.log(`\n${"=".repeat(70)}`);
-  console.log(`${totalPass} passed, ${totalFail} failed, ${totalErrors} block error(s) across ${files.length} files.`);
+  if (notRun.length > 0) {
+    console.log("\nDid NOT run (infrastructure, before any SQL; neither passed nor failed):");
+    for (const n of notRun) console.log(`  - ${n}`);
+  }
   if (failures.length > 0) {
     console.log("\nFailures:");
     for (const f of failures) console.log(`  - ${f}`);
-    console.log("\nSuite FAILED.");
-    process.exit(1);
   }
-  console.log("\nSuite PASSED.");
+  // The counts and the verdict are the LAST two lines, together: blocks
+  // that did not run are named on the same line as the passes, and the
+  // final word is never PASSED while any did not run.
+  const otherFailures = failures.length - totalFail - totalErrors - totalTimedOut;
+  const v = verdict(
+    { passed: totalPass, failed: totalFail, errors: totalErrors, timedOut: totalTimedOut, infra: totalInfra, retried: totalRetried, files: files.length },
+    otherFailures,
+  );
+  console.log(`\n${v.summary}`);
+  console.log(v.final);
+  process.exit(v.exitCode);
 }
 
 main();
