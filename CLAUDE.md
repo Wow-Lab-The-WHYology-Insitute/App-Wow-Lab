@@ -427,6 +427,11 @@ is in Romanian; code, comments, commits and this file are in English.
   - **Cătălina's 10 confirmations of 12.11 are real production data,** never trial data. Their
     session ids are listed in the item; no cleanup touches them.
   - **Nothing enforces it:** the accounts stay enabled.
+  - **"The trials" DEFINED 2026-12-07 (Mihai):** we verify, with a trainer account, on the phone.
+    The instrument is `docs/TRAINER_WALKTHROUGH_2026-12.md`, with Test Org B data from
+    `scripts/setup_trainer_walkthrough_data_test_org_b.ts`. **Its limit, never to be reworded as
+    covered:** it finds defects, but does not answer "does a trainer use the screen". The only
+    evidence for that is Cătălina's evening of 12 November.
 - **Item 213, NOT FIXED — `resendInvitation`/`disableAccess`/`enableAccess` on service-role.**
   Author asserted by code, not atomic, audit error unchecked.
   - **REPRODUCED 2026-12-03 through the deployed app** (`scripts/verify_member_target_check_through_app.ts`):

@@ -12985,7 +12985,7 @@ anything new that became past in between separately, so it is not read as part o
 (`[auth.email.smtp]`), items 152/176 (Lorina's 14.10 pair), 184, 199.
 
 ---
-### 212. Trainers do not come into the application until the trials are over — Mihai's decision, 2026-12-03
+### 212. Trainers do not come into the application until the trials are over — Mihai's decision, 2026-12-03 — "the trials" DEFINED 2026-12-07: we verify, with a trainer account, on the phone
 
 **The decision, verbatim:** *"trainerii nu intra pina se termina probele."* Written with its
 consequences, as Mihai asked, so that a reader in three months sees what was paused and why.
@@ -13048,8 +13048,47 @@ data.** No cleanup of trial data may touch them. Re-measured 2026-12-03:
   and is stricter: that decision governs an invitation, this one also covers the three trainers
   who already have accounts.
 
-**Not stated in the decision:** what "probele" (the trials) are, and what ends them. Asked of
-Mihai.
+**What "probele" (the trials) are — DEFINED 2026-12-07 (Mihai), no longer an open question:**
+*"trainerii nu intra pina verificam noi."*
+- **The trials are this, and nothing else:** WE verify, WITH A TRAINER ACCOUNT, ON THE PHONE.
+  There is no hidden criterion behind the word. The instrument is
+  `docs/TRAINER_WALKTHROUGH_2026-12.md`: ten numbered steps, each with what to do, on which screen,
+  and the measured value that must be true afterwards.
+- **The honest limit:**
+  - A verification done by us FINDS DEFECTS.
+  - It does NOT answer "does a trainer use the screen". A test account walked by the person who
+    commissioned the app is not a trainer deciding, on an ordinary evening, to open it.
+  - **The only evidence for the second question is the evening of 12 November:** Cătălina's 10
+    confirmations, through the deployed app, from her own session (item 184, and point 4 above).
+  - That evidence is one person, one evening. Lorina and Teodora: nothing, by either instrument
+    (item 184).
+  - **No walkthrough, however complete, is to be reported as covering the second question.**
+- **The data prepared for it,** in Test Org B only:
+  - Three sessions on the walkthrough account's group: a cancelled 24.11, a past 01.12 and a
+    future 19.01.2027.
+  - Written by `scripts/setup_trainer_walkthrough_data_test_org_b.ts` as Test Org B's owner,
+    through RLS. The cancellation went through `rpc_cancel_session`. wow-lab is unchanged (220
+    sessions, asserted).
+  - The ids are in the walkthrough document.
+- **Measured while preparing it** (2026-12-07), already known defects confirmed live:
+  - The banner says 3 and the list shows 2 "De confirmat"; the cancelled workshop is the
+    difference (item 184).
+  - The Confirm button on a cancelled workshop: `rpc_confirm_session_attendance` ACCEPTS it.
+    Induced with the walkthrough account's own session, with a control, and withdrawn (item 199).
+  - The future-date guard refuses (`future_session`), with a control.
+- **New findings, reported and not fixed:**
+  - The magic-link email is English only ("Your sign-in link").
+  - `/payroll`'s refusal still shows a capability key. It was outside the 3 December fix.
+  - "Ce urmează" shows the module code ("doctor").
+  - A cancelled workshop is offered "Alege experimentul".
+- **Premises corrected:**
+  - **`/my-work` has no four buckets.** They are on the group page.
+  - **Teodora does not have zero workshops.** She has 6, all confirmed and all past, and none
+    ahead. Item 211's "0" counted reminders. Her real screen ("all confirmed, nothing ahead") is in
+    neither the walkthrough nor any test account.
+- **What ends the trials** is Mihai saying the verification is done. The walkthrough is the
+  instrument, not an automatic pass/fail gate.
+
 **Re-verify when:** Mihai says the trials are over.
 - Then the 30 October decision is reactivated explicitly, not by default.
 - Items 211 and 164 are un-postponed.

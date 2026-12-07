@@ -263,6 +263,7 @@ const TRIAGE: Record<number, Triage> = {
   196: { kind: "not-drift", why: "decided, in flight (item 198 wave 1 first)", on: "2026-11-16" },
   199: { kind: "not-drift", why: "point 1 held on purpose: it cannot ship without point 2's refusal, which waits on Anca's question 11; points 4-5 wait on question 12", on: "2026-11-26" },
   200: { kind: "not-drift", why: "the check itself is built; the four it tracks are listed above under DECIDED, NOT DONE", on: "2026-11-16" },
+  212: { kind: "not-drift", why: "a standing decision in force, not one left undone: 'the trials' defined 2026-12-07 as our own phone walkthrough (docs/TRAINER_WALKTHROUGH_2026-12.md); it ends when Mihai says so", on: "2026-12-07" },
 };
 
 const DONE_WORD = /\b(RESOLVED|CLOSED|BUILT|FIXED|APPLIED|DONE|PUSHED|WITHDRAWN|SUPERSEDED|DISCARDED|cut deliberately)\b/;
