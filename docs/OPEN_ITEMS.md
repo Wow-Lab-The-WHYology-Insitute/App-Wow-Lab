@@ -13086,6 +13086,24 @@ data.** No cleanup of trial data may touch them. Re-measured 2026-12-03:
   - **Teodora does not have zero workshops.** She has 6, all confirmed and all past, and none
     ahead. Item 211's "0" counted reminders. Her real screen ("all confirmed, nothing ahead") is in
     neither the walkthrough nor any test account.
+    **ADDED the same day (Mihai): there are TWO empty states, and both are walked now.**
+    - (a) "nothing, ever": `+trainerb5`.
+    - (b) "all confirmed, nothing ahead": every trainer reaches it between modules, not once.
+      It is `+trainerb3`, with two November workshops on Test Org B's "green_energy" group.
+      - Prepared by `scripts/setup_trainer_all_confirmed_state_test_org_b.ts`.
+      - The confirmations were made by the SCRIPT under b3's own session, not by a tap.
+    - Measured on (b):
+      - "Toate atelierele pe care le-ai livrat sunt confirmate.";
+      - the figures 0 / 1 / 0 h, and no "Ce urmează";
+      - **nothing on the screen is a link.**
+    - The groups list works, but only by typed address. No sentence says that nothing is
+      scheduled. Both are reported, not fixed.
+- **Pushed before the walkthrough (Mihai, 2026-12-07):** `90ec2a9`, `d97dbea`, `f94a577` and
+  `abef313`.
+  - Every value was re-measured on the deploy, and only `/admin/users`' refusal text changed (now
+    without a key).
+  - **No finding is fixed before Mihai walks it,** so the walkthrough checks the version that was
+    documented.
 - **What ends the trials** is Mihai saying the verification is done. The walkthrough is the
   instrument, not an automatic pass/fail gate.
 

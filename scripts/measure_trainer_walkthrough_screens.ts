@@ -62,8 +62,13 @@ async function main() {
   await show("signed out", "", "/my-work");
   const empty = await cookieFor("maxdigitalro+trainerb5@gmail.com");
   await show("trainerb5 (no workshops)", empty, "/my-work");
+  // State (b): everything confirmed, nothing ahead -- Teodora's real screen
+  // (setup_trainer_all_confirmed_state_test_org_b.ts).
+  const allDone = await cookieFor("maxdigitalro+trainerb3@gmail.com");
+  await show("trainerb3 (all confirmed, nothing ahead)", allDone, "/my-work");
+  await show("trainerb3 (all confirmed, nothing ahead)", allDone, "/groups");
 }
-if (!process.argv.includes("--guard")) main().catch((e) => { console.error(e); process.exit(1); });
+if (!process.argv.includes("--guard") && !process.argv.includes("--only-b3")) main().catch((e) => { console.error(e); process.exit(1); });
 
 // ---- The future-date guard, which no screen lets a trainer reach --------
 // The group page shows a sentence, not a button, on a future workshop, so the
@@ -108,3 +113,15 @@ export async function guardProbe() {
   for (const r of rows ?? []) console.log(`after: ${r.session_date} ${r.status} confirmed_at = ${r.trainer_principal_confirmed_at ?? "null"}`);
 }
 if (process.argv.includes("--guard")) guardProbe().catch((e) => { console.error(e); process.exit(1); });
+
+// Only the state-(b) screens, without re-signing-in every walkthrough account.
+if (process.argv.includes("--only-b3")) {
+  (async () => {
+    const allDone = await cookieFor("maxdigitalro+trainerb3@gmail.com");
+    await show("trainerb3 (all confirmed, nothing ahead)", allDone, "/my-work");
+    await show("trainerb3 (all confirmed, nothing ahead)", allDone, "/groups");
+    const walk = await cookieFor("maxdigitalro+trainerwalk@gmail.com");
+    await show("trainerwalk", walk, "/admin/users");
+    await show("trainerwalk", walk, "/payroll");
+  })().catch((e) => { console.error(e); process.exit(1); });
+}

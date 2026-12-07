@@ -3,8 +3,18 @@
 Written 2026-12-07 for Mihai's own phone walkthrough. "Probele" are this: **we** verify, **with a
 trainer account**, **on the phone** (item 212). This document is the instrument: every step says
 what to do, on which screen, and what must be true afterwards. The expected values were MEASURED on
-the deployed app (https://app.wowlab.ro, commit `d8cf971`) on 2026-12-07 unless a step says "from
-code". Compare against them. Do not estimate.
+the deployed app (https://app.wowlab.ro) on 2026-12-07 unless a step says "from code". Compare
+against them. Do not estimate.
+- **First measured on `d8cf971`.**
+- **Re-measured on `abef313`,** after the push Mihai authorized before the walkthrough. Every
+  value is identical except step 9's `/admin/users` text, which that push fixed.
+- **No finding below has been fixed since, on purpose** (Mihai, 2026-12-07): the walkthrough
+  checks the version this document describes.
+
+**Phone version:** a worksheet page with the same steps, a checkbox and a notes field per step,
+saved in the page's own store: https://claude.ai/artifact/FxaeqpMxbg5n91QuAUy6Ad (private to
+Mihai). This file stays the reference. If the two ever disagree, this file is right and the page
+is fixed.
 
 **What this walkthrough cannot answer:** whether a trainer uses the screen. It finds defects. The
 only evidence that a trainer uses the screen is Cătălina's evening of 12 November (10
@@ -20,9 +30,13 @@ confirmations, item 184). Nothing here adds to it.
   separate account from `maxdigitalro@gmail.com` itself, which is a wow-lab Owner (item 181). Do
   NOT sign in with that one for this walkthrough.
 
-**For step 10 (the empty state):** `maxdigitalro+trainerb5@gmail.com`. Trainer, Test Org B, grade
-5, zero workshops. Its `public.users.status` reads `invited`; my own sign-in with it succeeded on
-2026-12-07, so that status does not block sign-in.
+**For step 10 (the two empty states):**
+- **10a, "nothing, ever":** `maxdigitalro+trainerb5@gmail.com`. Trainer, Test Org B, grade 5, zero
+  workshops.
+- **10b, "all confirmed, nothing ahead":** `maxdigitalro+trainerb3@gmail.com`. Trainer, Test Org B,
+  grade 3, two past workshops, both confirmed, nothing ahead.
+- Both accounts' `public.users.status` reads `invited`. My own sign-ins with both succeeded on
+  2026-12-07, so that status does not block sign-in.
 
 **How to sign in:** the app is magic-link only. Open https://app.wowlab.ro/login on the phone,
 type the address, tap the button, open the link from the email. Supabase allows one link per
@@ -53,6 +67,18 @@ principal trainer):
     (category "școala a anulat, anunțat"). App users cannot write the cancellation columns.
   - Its `cancelled_by` and the `row_history` actor are that owner, not a NULL.
   - wow-lab's session count was asserted unchanged (220).
+- **For 10b,** on the OTHER group ("green_energy", MAX), so steps 1–9 do not move. Written by
+  `scripts/setup_trainer_all_confirmed_state_test_org_b.ts`:
+
+  | date | status | confirmation | session id |
+  |---|---|---|---|
+  | 03.11.2026 | planned, 60 min | confirmed | `2339a154-483f-46c0-bc9c-e2555c31eb6a` |
+  | 17.11.2026 | planned, 60 min | confirmed | `e408d26b-d6cd-484c-8f38-62efe8b5fdce` |
+
+  - The sessions were inserted by the Test Org B owner, through RLS.
+  - They were confirmed through `rpc_confirm_session_attendance` under **b3's own session**, so
+    `row_history` names b3. **The script made those confirmations, not a person's tap.** They are
+    labelled here so that no one reads them later as a human act.
 - **Test Org B's payroll:** only September 2026 is closed. October, November and December are
   open, so every confirmation below is allowed by the month.
 
@@ -323,19 +349,29 @@ Every in-flow refusal is unreachable for this account:
 
 **Must be true:** a refusal in Romanian, with no capability key in it.
 
-**What the deployed app shows (measured, `d8cf971`):**
+**What the deployed app shows (measured):**
 - Heading "Acces interzis" on both.
-- `/admin/users`: "Nu deții org.members.manage în nicio organizație."
-  - **FAILS** while `d97dbea` is unpushed.
-  - After the push and the deploy: "Nu ai dreptul să administrezi membrii în nicio organizație."
-- `/payroll`: "Nu deții finance.operations.* în nicio organizație."
-  - **FAILS, before and after the push.** It was not part of the 3 December fix (that round
-    asked for the member-management text only).
-  - Not fixed, by decision of scope: fixing it is a separate ask.
+- `/admin/users`: **"Nu ai dreptul să administrezi membrii în nicio organizație."** PASSES.
+  - Measured on `abef313`, in English: "You don't have the right to manage members in any
+    organization."
+  - The Romanian text is the dictionary's.
+  - On `d8cf971` it showed the key `org.members.manage`.
+- `/payroll`: **"Nu deții finance.operations.* în nicio organizație."** FAILS.
+  - Measured on `abef313`, in English: "You don't have finance.operations.* in any organization."
+  - It was not part of the 3 December fix, which asked for the member-management text only.
+  - Not fixed: left as found until after the walkthrough (Mihai, 2026-12-07).
 
 ---
 
-## Step 10 — The empty state: a trainer with nothing
+## Step 10 — The two empty states
+
+There are two empty states, not one:
+- **(a) "nothing, ever":** a new account with no workshop at all.
+- **(b) "all confirmed, nothing ahead":** Teodora's real screen today. **Every trainer reaches it
+  between two modules**, not once in a lifetime; Cătălina will see it within a month. Nobody had
+  looked at it before 2026-12-07.
+
+### 10a — "nothing, ever"
 
 **Do:**
 1. Tap "Ieșire".
@@ -349,32 +385,59 @@ Every in-flow refusal is unreachable for this account:
 - One sentence: "Nu ai încă niciun atelier alocat. Când Operațiunile te programează la un
   atelier, va apărea aici."
 - "Gradul tău": "Magic Senior 1", "Gradul 5".
-**Correction to the premise: Teodora does NOT see this screen.** Measured 2026-12-07, wow-lab data,
-read only:
-- She has **6 workshops**, all her own principal slots, all in September 2026 (09.09–23.09).
-- All 6 are confirmed (by an import, item 184). None is in the future. September is closed in
-  wow-lab.
-- Item 211's "Teodora 0" meant **0 to remind her about**, not 0 workshops.
-- (My first count said 12. That was my own join, which doubled her rows through her two roles.
-  Corrected before writing this.)
+### 10b — "all confirmed, nothing ahead"
 
-**What her screen shows instead**, from code and that data. I did not render it, and I did not
-sign in as her:
-- "Toate atelierele pe care le-ai livrat sunt confirmate.";
-- the three figures, with 0 confirmed this month and 0 h this month;
-- **no "Ce urmează" at all**, and no sentence saying that nothing is scheduled;
-- "Gradul 3".
+**Do:**
+1. Tap "Ieșire".
+2. Sign in as `maxdigitalro+trainerb3@gmail.com`.
+3. Read the page. Then look for any way, from this screen, to reach the two workshops you taught.
 
-**No test account is in that state.** This walkthrough does not cover it: all past workshops are
-confirmed and nothing is ahead. Covering it needs one more prepared account. Not prepared, because
-it was not asked.
+**Screen:** `/my-work`.
+
+**Must be true (measured, deployed, `abef313`):**
+- Title "Munca mea", and the subtitle.
+- A quiet line, not a banner: **"Toate atelierele pe care le-ai livrat sunt confirmate."**
+- **The three figures ARE shown** (unlike 10a):
+  - "Ateliere confirmate luna aceasta": **0**. Its two workshops are in November.
+  - "Grupe în anul școlar curent": **1**
+  - "Ore la clasă luna aceasta": **0 h**, with the caveat.
+- **No "Ce urmează" section at all.**
+- "Gradul tău": "Enthusiastic Mid 1", "Gradul 3".
+
+**What this state shows that 10a does not, findings, not fixed:**
+- **Nothing on the screen is a link.**
+  - In 10a there is nothing to reach.
+  - Here there are two taught workshops and a group, and the screen leads to none of them.
+  - The menu has "Profil" and "Munca mea" only (step 1).
+  - `/groups` exists and works: measured, "Grupele tale", 1 group. But it is reachable only by
+    typing the address.
+- **No sentence says that nothing is scheduled.**
+  - The section disappears. A trainer cannot tell "nothing is planned" from "the page did not
+    load that part".
+
+**Why 10b exists (Mihai, 2026-12-07):**
+- 10a is a trainer's first day.
+- 10b is every gap between two modules.
+- Teodora is in 10b today. Measured 2026-12-07, wow-lab data, read only:
+  - 6 workshops, all her own principal slots, all 09.09–23.09.2026, all confirmed by an import
+    (item 184);
+  - none ahead.
+- Item 211's "Teodora 0" counted reminders, not workshops.
+- My first count of her workshops said 12. That was my own join, doubling her rows through her two
+  roles, and it was corrected before being written.
+- Her real screen was NOT rendered. I did not sign in as her. b3 is the same state on a test
+  account. It differs in two harmless ways: November instead of a closed September, and 1 group
+  instead of 2.
 
 ---
 
 ## After the walkthrough
 
-- **The end state must equal the start state** (the data table above): 24.11 cancelled and
-  unconfirmed; 01.12 and 19.01 unconfirmed; 20.10 and 28.10 confirmed. If a step was abandoned
+- **The end state must equal the start state** (the data tables above):
+  - 24.11 is cancelled and unconfirmed;
+  - 01.12 and 19.01 are unconfirmed;
+  - 20.10 and 28.10 are confirmed;
+  - b3's 03.11 and 17.11 are confirmed. If a step was abandoned
   halfway, check this before the next walkthrough.
 - **Re-measuring the deployed values:**
   `npx tsx --env-file=.env.local scripts/measure_trainer_walkthrough_screens.ts`. With `--guard`
@@ -388,5 +451,5 @@ it was not asked.
   - the Confirm button on a cancelled workshop, which the database accepts (step 6, items
     184/199);
   - `/payroll`'s refusal shows a technical key (step 9).
-- **Not covered:** the state Teodora's real screen is in. All her past workshops are confirmed and
-  nothing is ahead (step 10).
+  - in state 10b, nothing on `/my-work` leads anywhere, and no sentence says that nothing is
+    scheduled (step 10b).
