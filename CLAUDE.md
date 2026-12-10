@@ -435,7 +435,11 @@ is in Romanian; code, comments, commits and this file are in English.
   - **The empty state is the default, measured 2026-12-10:** on each of 51 days, 10 of 12 real
     trainers would have opened an empty `/my-work` (9 in state (a), Teodora in (b)). **Both
     empty-state sentences are FALSE for people who teach** (item 212: Andrada, Raluca, Sonia, and
-    Teodora); condition 4 of the readiness decision fails. Rule: §21, "the same family, on text". The cause
+    Teodora); condition 4 of the readiness decision fails. Rule: §21, "the same family, on text".
+    **Fix order (Mihai, 2026-12-10), nothing before the walkthrough:** `/payroll`'s two ("No
+    workshops in {{month}}", "{{n}} workshops this month") first, verified RENDERED before
+    touching. Then `/my-work`'s two. State (b) is closed: one person in it (Teodora), and its
+    sentence is false for her. The cause
     is coverage, not weekly cadence: "Ce urmează" has no date window. Not fixed: walkthrough first.
   - **Cătălina on 06.09 (item 164):** `/my-work` did not exist, she was not yet a Trainer (from
     16.10), and wow-lab had 0 sessions. The "saw state (b) and gave up" hypothesis FELL. That she

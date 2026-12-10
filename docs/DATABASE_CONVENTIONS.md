@@ -788,6 +788,13 @@ first):
 
 The list covers dictionary text only. Text built in code outside the dictionaries was not read.
 
+**Fix order: `OPEN_ITEMS.md` item 212** (Mihai, 2026-12-10).
+1. `/payroll`'s two, first.
+2. Then `/my-work`'s two.
+3. Then the rest.
+- Nothing is fixed before the walkthrough.
+- The `/payroll` pair is verified rendered before it is touched.
+
 **Status: documentation, like §21.** Nothing runs that would catch a new sentence of this shape. A
 mechanical check is not obvious: the words that make a sentence wrong ("no", "every", "yet") are
 the same words that make the right ones right.

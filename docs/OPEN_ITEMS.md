@@ -13243,6 +13243,50 @@ data.** No cleanup of trial data may touch them. Re-measured 2026-12-03:
     after `/my-work` existed (25.09). What anyone saw is not recorded: reads leave no trace (§24).
   - **The cause, written as a rule** (Mihai): `DATABASE_CONVENTIONS.md` §21, "the same family, on
     text".
+- **STATE (b) IS CLOSED, and the result is worse than the question (Mihai, 2026-12-10).** The
+  complete result:
+  - **State (b) exists, and exactly one person is in it:** Teodora, on 51 of 51 days.
+  - **Its only sentence is FALSE for her.** It reads "Toate atelierele pe care le-ai livrat sunt
+    confirmate". The counts:
+    - 20 rows in the timesheet for the current year;
+    - 8 in the window;
+    - 6 in the app, all in September.
+    - Window and export as in the table above. The app's 6 were not matched row by row against
+      the timesheet's 20.
+  - **Why it is the same defect as (a), and a more specific one:**
+    - The sentence names a category, "everything you delivered", and asserts COMPLETENESS about
+      it.
+    - "Nu ai încă niciun atelier alocat" fails by inferring from absence.
+    - This one does not say "I don't know". It says "I have everything".
+  - **Recorded as asked:** Mihai asked for state (b) to be tested on the assumption that it was a
+    dead end. It was worse: **a dead end that lies.**
+- **FIX ORDER — decided 2026-12-10 (Mihai). NOTHING is fixed before Mihai's walkthrough.**
+  1. **`/payroll`, `summary_no_sessions`:** "No workshops in {{month}}". The page accepts any
+     month. The timesheet has 42 rows in June 2026 and 15 in August 2026; the app has none.
+  2. **`/payroll`, `summary_all_confirmed`:** "{{n}} workshops this month". The count is the
+     APP's, stated as the month's total.
+  3. **`/my-work`:** `unconfirmed_none` (Teodora) and `nothing_allocated` (Andrada, Raluca,
+     Sonia).
+  4. The rest of §21's inventory.
+  - **Why `/payroll` goes first (Mihai):** a false empty state on `/my-work` upsets a trainer; one
+    on `/payroll` turns into a money decision.
+  - **Points 1 and 2 are DEDUCED from code and data, never seen rendered.** When the fix starts,
+    they are verified on the rendered page first, before and after.
+  - **The premise "Anca reads that screen for payments", measured 2026-12-10, does not hold
+    today.** It holds as the screen's purpose.
+    - Two accounts can open `/payroll`:
+      - Anka Orban, through Finance Operations;
+      - Anca Tanasescu, through Platform Owner.
+    - Neither has ever opened it. `/payroll`'s first commit is 2026-09-15 (`0430813`). The last
+      refresh token of each is from **2026-09-10**: Anka at 08:44, and Anca at 08:21.
+    - Anca Tanasescu's later `row_history` writes (38, the last on 20.10) are item 152's import
+      impersonating her, not app use.
+    - Payments in this period came from the timesheet (point 1 of this item).
+    - **So the order is right for what the screen is for. The harm is ahead, not behind:** the
+      first time someone pays from `/payroll`, these sentences will be on it.
+- **The walkthrough's 10a/10b note** (on test accounts the sentences are true, so the steps
+  passing does not clear condition 4): Mihai confirmed it, as the thing that would otherwise have
+  given a false green.
   **Not fixed, by decision:** the walkthrough comes first.
 - **What ends the trials** is Mihai saying the verification is done. The walkthrough is the
   instrument, not an automatic pass/fail gate.
