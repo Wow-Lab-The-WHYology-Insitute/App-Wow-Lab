@@ -8972,6 +8972,69 @@ The second version has a precondition that can be **checked** rather than a date
 
 **Where else the seam already exists today**, recorded so the list is a thing rather than a feeling: Anca being asked about the principal/secundar differential (item 2 below, still open); Cătălina not knowing she holds the Trainer role (item 163); whether the Deutsche Schule's 30 June is a half day (item 159, a question for the school); the six remaining schools' data (item 159); and `groups.school_year_calendar_link` still holding an unreadable Drive folder (item 154). **Every one of them is waiting on a person, and not one has a mechanism.**
 
+**MEASURED 2026-12-10 — what Cătălina could have seen on 06.09.2026. The hypothesis FELL, on a
+third branch nobody had listed.**
+- **The hypothesis (Mihai's, unmeasured):** she signed in on 06.09 and saw state (b) of item 212:
+  nothing to confirm and no way forward. She gave up, and did not come back until 12.11.
+- **Reconstructed for 06.09.2026, 17:06 UTC** (her `last_sign_in_at`, and the creation time of
+  the session she used on 12.11):
+  - **`/my-work` did not exist.** Its first commit is `33126a3`, 2026-09-25. The newest commit
+    before her sign-in is `fd874e7`, 2026-09-04. That version had Profil, Clienți, Contracte,
+    Grupe, Furnizori, Configurare plăți and Admin, and it landed every account on `/profile`.
+  - **She was not a Trainer.** Her account was created on 03.09 with Operations Manager,
+    Curriculum Manager and Evaluator. The Trainer row is dated **2026-10-16**. No `audit_log` event
+    names her, and `user_org_roles` keeps no history, so an earlier Trainer row that was removed
+    cannot be excluded by data. Nothing suggests one existed.
+  - **wow-lab had 0 sessions and 0 groups.** All 144 of her workshops were created on or after
+    2026-10-20, including those dated from 02.09. `row_history` (from 13.08) holds no session
+    touching her before 06.09.
+  - **There was no confirm button to see.** It was decided on 12.09 (Anca), after her sign-in.
+  - **So she had no unconfirmed workshops, no future workshops and no sections:** there was no
+    trainer screen at all. Neither of Mihai's two branches applies. The hypothesis does not hold,
+    because there was nothing for a trainer to see.
+- **"She did not come back" — MEASURED TRUE, by a different instrument:**
+  - Her 06.09 session's refresh-token chain has exactly two tokens: one issued 06.09 17:06, and
+    the next **2026-11-12 20:43**.
+  - Access tokens last 3600 s (`jwt_expiry`), and rotation is on. Any use of the app more than an
+    hour after sign-in would have minted a token in between. There is none.
+  - Her other session (04.09) was never refreshed. A new session would have moved
+    `last_sign_in_at`, which still reads 06.09.
+  - **So she did not open the app between about 06.09 18:06 and 12.11 20:43 UTC.**
+- **The six `sessions` writes under her name on 2026-10-20 15:05 are NOT hers.** They are
+  `202610200005`'s cancellations, which named her as the actor. `202610200007` corrected exactly
+  that (§19). They do not contradict the token chain.
+- **What was actually waiting for her, once there was something:** reconstructed per day from
+  `created_at`, her own confirmation timestamp and `cancelled_at`.
+
+  | day | banner (past or today, unconfirmed, cancelled included) | of those, overdue and not cancelled | future, not cancelled |
+  |---|---|---|---|
+  | 20.10 | 2 | 0 | 114 |
+  | 28.10 | 6 | 0 | 112 |
+  | 04.11 | 10 | 4 | 108 |
+  | 11.11 | 14 | 8 | 104 |
+  | 12.11 (after her evening) | 4 | 0 | 104 |
+
+  - Her screen was **never** in state (b) in that window.
+  - From 20.10 through 27.10 the banner counted ONLY cancelled workshops (item 184's defect):
+    19.10, 20.10 and two on 21.10, all cancelled. The first not-cancelled ones joined on 28.10.
+    (A first draft of this line said "until 28.10". Re-measured per day and corrected before
+    commit.)
+  - She landed on `/profile` in any case, not `/my-work`: she holds Operations Manager
+    (`lib/landing.ts`).
+  - **And she did not open the app in that window at all,** so no screen can explain the gap
+    from 20.10 to 12.11.
+- **What remains OPEN:**
+  - why she did not come in between 20.10 (the first day her work existed in the app) and 12.11;
+  - what brought her in on 12.11.
+  - Mihai says he wrote to her personally that day. That is his statement; nothing here measures
+    it. Item 211 records only that 12.11 was not an app email.
+- **What the measurement does say:** the two months from 06.09 to 12.11 are not one gap.
+  - **06.09 → 20.10 (44 days):** the app had nothing for her as a trainer.
+  - **20.10 → 12.11 (23 days):** there was work to confirm, from 04.11 on, and she did not look.
+  - Only the second gap is a question about a trainer and a screen.
+  - This item's own seam fits it ("Cătălina not knowing she holds the Trainer role", above). That
+    is a candidate, NOT measured: nothing records whether anyone told her.
+
 **Re-verify when:** an adoption step is being planned. The check is one question — *who, specifically, and what tells us it happened?*
 
 **Lives in:** item 163 above (where the reframed dates now carry their preconditions); items 154 and 159 above and item 2 below (the other steps waiting on a person); `DATABASE_CONVENTIONS.md` §20 (the same instinct applied to data — a thing that did not happen has to leave a trace, or it is indistinguishable from a thing nobody looked at).
@@ -13104,6 +13167,32 @@ data.** No cleanup of trial data may touch them. Re-measured 2026-12-03:
     without a key).
   - **No finding is fixed before Mihai walks it,** so the walkthrough checks the version that was
     documented.
+- **THE EMPTY STATE IS THE DEFAULT EXPERIENCE, NOT AN EDGE CASE (Mihai, 2026-12-10; measured the
+  same day).** Not two polish defects. Together they are one experience:
+  - a trainer in state (b) sees three figures, two of them zero, and one sentence;
+  - nothing on the screen leads ANYWHERE;
+  - the trainer cannot tell "empty" from "broken".
+  **How often, measured for every day from 21.10 (the first day after the schedule existed) to
+  10.12, 51 days, for the 12 real people holding Trainer in wow-lab** (test accounts excluded):
+  - **Teodora: state (b) on 51 of 51 days.**
+  - **10 people: state (a) on 51 of 51 days:** Alexandra, Alina, Andrada, Elena, Luiza, Raluca,
+    Răzvan, Sonia and Viorel, with no session at all in the app.
+  - **Cătălina and Lorina:** "Ce urmează" populated on 51 of 51 days (90 and 48 future workshops
+    today).
+  - **So on every one of those days, 11 of 12 trainers would have opened an empty screen.**
+  **The premise as given did NOT hold, and was NOT written as the reason:**
+  - The premise: Scoala Germana is on Wednesdays, so six days in seven nothing is imminent.
+  - Measured: "Ce urmează" has no date window (`app/(app)/my-work/page.tsx`: every future,
+    not-cancelled workshop, up to 5). A Wednesday trainer on a Thursday sees next Wednesday.
+  - Lorina (Scoala Germana) was never in state (b).
+  - **The default-ness comes from COVERAGE, not cadence.** Most trainers' work is not in the app
+    at all (item 171). The one whose work is in the app has no future in it (Teodora).
+  - Mihai's earlier "Cătălina will see it in a month" does not hold either: she has 90 future
+    workshops, to June.
+  **Not measured, named:** for a trainer who works but is not in the app, state (a)'s sentence
+  ("Nu ai încă niciun atelier alocat") may be FALSE, not just empty. Whether each of the 10 has
+  current-year timesheet rows was not checked this round.
+  **Not fixed, by decision:** the walkthrough comes first.
 - **What ends the trials** is Mihai saying the verification is done. The walkthrough is the
   instrument, not an automatic pass/fail gate.
 

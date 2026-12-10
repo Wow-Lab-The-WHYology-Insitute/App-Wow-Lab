@@ -432,6 +432,13 @@ is in Romanian; code, comments, commits and this file are in English.
     `scripts/setup_trainer_walkthrough_data_test_org_b.ts`. **Its limit, never to be reworded as
     covered:** it finds defects, but does not answer "does a trainer use the screen". The only
     evidence for that is Cătălina's evening of 12 November.
+  - **The empty state is the default, measured 2026-12-10:** on each of 51 days, 11 of 12 real
+    trainers would have opened an empty `/my-work` (10 in state (a), Teodora in (b)). The cause
+    is coverage, not weekly cadence: "Ce urmează" has no date window. Not fixed: walkthrough first.
+  - **Cătălina on 06.09 (item 164):** `/my-work` did not exist, she was not yet a Trainer (from
+    16.10), and wow-lab had 0 sessions. The "saw state (b) and gave up" hypothesis FELL. That she
+    did not open the app from 06.09 to 12.11 is measured (refresh-token chain). Why not from 20.10
+    on stays open.
 - **Item 213, NOT FIXED — `resendInvitation`/`disableAccess`/`enableAccess` on service-role.**
   Author asserted by code, not atomic, audit error unchecked.
   - **REPRODUCED 2026-12-03 through the deployed app** (`scripts/verify_member_target_check_through_app.ts`):
