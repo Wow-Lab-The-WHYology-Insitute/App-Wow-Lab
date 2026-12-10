@@ -718,6 +718,80 @@ is that the row records who did the thing.
 
 **Status (2026-11-27, `OPEN_ITEMS.md` item 210): documentation.** Its object is a screen's wording, with nothing to fail on. It is recognised as such, and makes no claim to catch anything.
 
+### §21, the same family on text — a screen states what the SYSTEM knows, not what it infers about the world
+
+**Decided 2026-12-10 by Mihai, from a measurement** (`OPEN_ITEMS.md` item 212). `/my-work`'s
+empty state says *"Nu ai încă niciun atelier alocat"* ("You have no workshops allocated yet"). It
+was measured against the timesheet (2026-11-04 export). Three people who are told this taught
+workshops in that very window:
+- Andrada Eremia: 4
+- Raluca Popa: 3
+- Sonia Ganea: 1
+
+The "everything confirmed" state says *"Toate atelierele pe care le-ai livrat sunt confirmate"*.
+It is shown to Teodora Merișan, who has 8 workshops in the window that the app does not hold.
+
+**The cause, in one line:** the sentence states something about the PERSON. The application knows
+something only about ITSELF:
+- It knows it holds no session row for this account.
+- It does not know whether this person worked.
+
+| | sentence | what it is about | can the system support it? |
+|---|---|---|---|
+| wrong | *"Nu ai încă niciun atelier alocat."* | the person's life | no: the work is in a spreadsheet it never saw |
+| right | *"Nu ai ateliere în aplicație."* | the application's own rows | always |
+| wrong | *"Toate atelierele pe care le-ai livrat sunt confirmate."* | everything the person delivered | no |
+| right | *"Toate atelierele tale din aplicație sunt confirmate."* | the rows it holds | always |
+
+> **A screen says what the system knows, not what it deduces about the world from the absence of
+> its own data.** An absence in the database is a fact about the database. It becomes a fact about
+> the world only where the database is known to be complete for that question, and this
+> application is not complete for any question the timesheet also answers (item 171).
+
+**The test:**
+- Read the sentence and ask what would have to be true **outside the application** for it to be
+  true.
+- If the answer is anything at all ("they taught nothing", "there was no contract", "nobody worked
+  that day"), the sentence is wrong as written.
+- Restate it about the application, with "in the app", "on file", "recorded" or "linked".
+
+**Why it is §21's family:** §21 says a control's label is the assertion it makes, not the gesture.
+This says a sentence is an assertion too, and an assertion has a scope. Both are about what the
+person reading the screen is being told is TRUE.
+
+**The inverse, which stays as it is:**
+- A sentence about a field on a row the system DOES hold describes the row. Examples: *"No length
+  recorded"*, *"the group has no language recorded"*, *"No contacts on file"*.
+- The words "recorded", "on file" and "linked" are what make them right, and they are the model.
+- **"No months closed yet"** is right too: closing a month is an act inside the application, so
+  the application is complete for it.
+
+**Places that state something about the world from the absence of their own data.** Found
+2026-12-10 by reading every dictionary entry (12 `i18n.ts` files) for absolute or empty-state
+wording, then each candidate's render site. **Reported, NOT fixed** (Mihai: the walkthrough
+first):
+
+| key (file) | text (en) | the world-claim | measured? |
+|---|---|---|---|
+| `nothing_allocated` (my-work) | "You have no workshops allocated yet." | the person has no work | **yes, false for 3** (item 212) |
+| `unconfirmed_none` (my-work) | "Every workshop you've delivered is confirmed." | everything the person delivered | **yes, false for Teodora** (item 212) |
+| `empty_no_groups_trainer` (groups) | "You have no allocated groups yet." | the person has no groups | same people, same cause; not rendered for them |
+| `empty_no_sessions_trainer` (groups) | "No workshops allocated to you in this group." | the person's work in this group | no |
+| `empty_no_sessions` (groups) | "No workshops yet." | nothing happened in this group | no; Scoala Altfel-shaped groups are where it would be false |
+| `summary_no_sessions` (payroll) | "No workshops in {{month}}." | no work that month | **from code and data, not rendered**: `/payroll?month=` takes any month 2000–2100, wow-lab holds 0 sessions before 02.09.2026, and the timesheet has 42 rows in June 2026 and 15 in August 2026 |
+| `summary_all_confirmed` (payroll) | "{{n}} workshops this month. All {{total}} trainer slots are confirmed." | n is the month's total | no; the count is the app's, stated as the month's |
+| `no_entity_yet` (clients) | "No contracts yet" | the client has no contract | no |
+| `sums_entity_unlinked` (payroll) | "No invoicing entity — the group has no contract" | the second half | no; its first half is fine |
+| `unpriceable_no_trainer` (payroll) | "no trainer in either slot — there is nobody to pay" | the second half | no; its first half is fine |
+| `unpriceable_no_grade` (payroll) | "{{name}} has no grade effective on this date" | the person has no grade | no; item 197 shows the app's grades trail the timesheet's |
+| `pay_reason_no_session` (payroll) | "this workshop no longer exists" | the workshop did not happen | no; it means the ROW was deleted |
+
+The list covers dictionary text only. Text built in code outside the dictionaries was not read.
+
+**Status: documentation, like §21.** Nothing runs that would catch a new sentence of this shape. A
+mechanical check is not obvious: the words that make a sentence wrong ("no", "every", "yet") are
+the same words that make the right ones right.
+
 ## 22. A screen that labels something "current" asks the same function the engine asks
 
 **Decided 2026-10-22 by Mihai; built 2026-10-26.** The general form of §17c's worst case, written

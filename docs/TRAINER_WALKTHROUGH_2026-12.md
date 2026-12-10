@@ -385,6 +385,17 @@ There are two empty states, not one:
 - One sentence: "Nu ai încă niciun atelier alocat. Când Operațiunile te programează la un
   atelier, va apărea aici."
 - "Gradul tău": "Magic Senior 1", "Gradul 5".
+**What this step CANNOT show (added 2026-12-10, item 212):**
+- On these test accounts, both empty-state sentences are TRUE: b5 has nothing, and b3's two
+  workshops are all it has.
+- For real people they are FALSE:
+  - "Nu ai încă niciun atelier alocat" is shown to Andrada, Raluca and Sonia, who taught in the
+    window.
+  - "Toate atelierele pe care le-ai livrat sunt confirmate" is shown to Teodora, who has 8
+    workshops in the window that the app does not hold.
+- That is condition 4 failing. **The walkthrough passing 10a/10b on test accounts does not clear
+  it.** Rule: `DATABASE_CONVENTIONS.md` §21, "the same family, on text".
+
 ### 10b — "all confirmed, nothing ahead"
 
 **Do:**

@@ -13173,13 +13173,17 @@ data.** No cleanup of trial data may touch them. Re-measured 2026-12-03:
   - nothing on the screen leads ANYWHERE;
   - the trainer cannot tell "empty" from "broken".
   **How often, measured for every day from 21.10 (the first day after the schedule existed) to
-  10.12, 51 days, for the 12 real people holding Trainer in wow-lab** (test accounts excluded):
+  10.12, 51 days, for the 12 real people holding Trainer in wow-lab** (test accounts excluded:
+  QA Trainer, Test Trainer A/B, UI Validation Trainer, `maxdigitalro+master`):
   - **Teodora: state (b) on 51 of 51 days.**
-  - **10 people: state (a) on 51 of 51 days:** Alexandra, Alina, Andrada, Elena, Luiza, Raluca,
+  - **9 people: state (a) on 51 of 51 days:** Alexandra, Alina, Andrada, Elena, Luiza, Raluca,
     Răzvan, Sonia and Viorel, with no session at all in the app.
   - **Cătălina and Lorina:** "Ce urmează" populated on 51 of 51 days (90 and 48 future workshops
     today).
-  - **So on every one of those days, 11 of 12 trainers would have opened an empty screen.**
+  - **So on every one of those days, 10 of 12 trainers would have opened an empty screen.**
+  - **CORRECTED 2026-12-10, my own error:** the first version said "10 people" for state (a) and
+    "11 of 12". It listed 9 names. The tenth was a miscount over a list mixed with the test
+    accounts; there is no tenth person.
   **The premise as given did NOT hold, and was NOT written as the reason:**
   - The premise: Scoala Germana is on Wednesdays, so six days in seven nothing is imminent.
   - Measured: "Ce urmează" has no date window (`app/(app)/my-work/page.tsx`: every future,
@@ -13189,9 +13193,56 @@ data.** No cleanup of trial data may touch them. Re-measured 2026-12-03:
     at all (item 171). The one whose work is in the app has no future in it (Teodora).
   - Mihai's earlier "Cătălina will see it in a month" does not hold either: she has 90 future
     workshops, to June.
-  **Not measured, named:** for a trainer who works but is not in the app, state (a)'s sentence
-  ("Nu ai încă niciun atelier alocat") may be FALSE, not just empty. Whether each of the 10 has
-  current-year timesheet rows was not checked this round.
+- **BOTH EMPTY-STATE SENTENCES ARE FALSE, NOT EMPTY. Measured against the timesheet, 2026-12-10.**
+  This is the readiness decision's **condition 4 FAILED**: "nothing on the screen states something
+  false". For the same people, **condition 1** ("they see their own workshops") fails too.
+  - **Window:** `New Wow Lab Trainer Calculations Table - Pontaj si Norma (1).csv`, the
+    **2026-11-04 export** (mtime 04.11 11:35), the newest in `~/Downloads`.
+    - Filled, dated rows only (1,557). Names matched without diacritics.
+    - "Window" = `Workshop Date` 21.10–10.12. The export's last row is **03.11**, so the window
+      really ends at 03.11. Anything taught after that is not in this file.
+    - "Current year" = `Workshop Date` ≥ 2026-09-01.
+  - **Mihai's grep reproduced exactly:** Andrada 4 (last 21.10), Raluca 3 (last 23.10), Sonia 1
+    (last 22.10), Alexandra 1 in the current year, on 12.10.
+  - **The table, all 12, nobody left out:**
+
+  | person | app sessions | screen state | timesheet: current year | in window | last row | what the screen says | true? |
+  |---|---|---|---|---|---|---|---|
+  | Andrada Eremia | 0 | (a) | 8 | **4** | 21.10.2026 | "Nu ai încă niciun atelier alocat." | **FALSE** |
+  | Raluca Popa | 0 | (a) | 8 | **3** | 23.10.2026 | same | **FALSE** |
+  | Sonia Ganea | 0 | (a) | 2 | **1** | 22.10.2026 | same | **FALSE** |
+  | Alexandra Nuțu | 0 | (a) | 1 | 0 | 12.10.2026 | same | false on the words (she had one this school year); empty in the window |
+  | Alina Garofil | 0 | (a) | 0 | 0 | 08.06.2026 | same | true for this year; "încă" is false on the words (5 rows ever) |
+  | Elena Bacalum | 0 | (a) | 0 | 0 | 22.05.2026 | same | same as Alina (30 rows ever) |
+  | Răzvan A. Bălașov | 0 | (a) | 0 | 0 | 31.08.2026 | same | same (13 rows ever, last on the last day of 2025-26) |
+  | Viorel Toboșaru | 0 | (a) | 0 | 0 | 20.10.2025 | same | same (10 rows ever) |
+  | Luiza Mirt | 0 | (a) | 0 | 0 | — (not in the timesheet) | same | true, as far as this file shows |
+  | **Teodora Merișan** | 6 (all Sept) | **(b)** | **20** | **8** | 31.10.2026 | "Toate atelierele pe care le-ai livrat sunt confirmate." | **FALSE**: the timesheet has 8 rows in the window (Scoala Altfel, Wow Lab Party), and the app has 0 there. That the app's 6 September rows match 6 of the timesheet's 20 was not checked row by row |
+  | Cătălina Moale | 144 | banner | 35 | 3 | 28.10.2026 | the banner counts only app rows | not tested by this rule today (the sentence that would be false is not shown, banner 18) |
+  | Lorina Ciurusniuc | 70 | banner | 24 | 8 | 28.10.2026 | same | same |
+
+  - **The headline: at least 4 people who teach are told something false about themselves.**
+    - Andrada, Raluca and Sonia are told they have nothing allocated.
+    - Teodora is told everything she delivered is confirmed.
+  - **Teodora is new in this measurement.** State (b) is not just a dead end; its one sentence
+    is false for the one person who is in it.
+  - **"încă" (yet) makes the sentence a claim about all time.** Read literally, it is false for
+    everyone above with any timesheet row ever: 8 of the 9 in state (a), all but Luiza.
+    - Mihai's reading: Alexandra's screen is "empty AND correct" because she has nothing in the
+      window.
+    - Both readings are written down; which one the rule uses is Mihai's call. The rule below
+      makes the question moot, because "in the app" is true under both.
+  - **Not in the 12, measured because asked:**
+    - Andreea Cruglic: 6 rows in the window (Scoala Altfel, last 03.11). **No account**, as on
+      16.11.
+    - Diana Cocea: 1 row in the window (22.10). No account.
+    - They see no screen at all, so no sentence is false for them. Their work is missing from the
+      app, which is item 171's matter.
+  - **Who may already have read the false sentence:** all 9 have signed in at least once, all in
+    September or October (`last_sign_in_at`). Luiza signed in on 15.10 and Viorel on 29.10, both
+    after `/my-work` existed (25.09). What anyone saw is not recorded: reads leave no trace (§24).
+  - **The cause, written as a rule** (Mihai): `DATABASE_CONVENTIONS.md` §21, "the same family, on
+    text".
   **Not fixed, by decision:** the walkthrough comes first.
 - **What ends the trials** is Mihai saying the verification is done. The walkthrough is the
   instrument, not an automatic pass/fail gate.
