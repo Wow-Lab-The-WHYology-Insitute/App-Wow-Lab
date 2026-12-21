@@ -441,6 +441,13 @@ is in Romanian; code, comments, commits and this file are in English.
     touching. Then `/my-work`'s two. State (b) is closed: one person in it (Teodora), and its
     sentence is false for her. The cause
     is coverage, not weekly cadence: "Ce urmează" has no date window. Not fixed: walkthrough first.
+  - **The walkthrough has two halves, and only the trainer half exists (Mihai, 2026-12-21).** The
+    FINANCE half (`/payroll`) is NOT BUILT, by decision, until the trainer walkthrough is done.
+    - **What it has to cover:** the two false sentences, approval (0 ever in wow-lab), item 195's
+      correction path (`grid_corrections`: 0 rows anywhere), and a month close that writes an
+      approved-amount snapshot (never run).
+    - **Its shape:** the same as the trainer half, with the same note: on test accounts the two
+      sentences can be true.
   - **Cătălina on 06.09 (item 164):** `/my-work` did not exist, she was not yet a Trainer (from
     16.10), and wow-lab had 0 sessions. The "saw state (b) and gave up" hypothesis FELL. That she
     did not open the app from 06.09 to 12.11 is measured (refresh-token chain). Why not from 20.10
