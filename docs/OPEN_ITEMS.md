@@ -13453,7 +13453,18 @@ data.** No cleanup of trial data may touch them. Re-measured 2026-12-03:
     - `/payment-config`'s refusal;
     - **the emails as RECEIVED:** a template file rendered in a browser is not Gmail's rendering
       of a sent message.
-  - The screenshots are in the session's scratchpad; the deploy re-check is below.
+  - **Re-checked on the DEPLOY (`bdf3ce0`, Vercel status success).** The same 12 screens were
+    rendered on app.wowlab.ro, and their visible text is byte-identical to the local renders. The
+    cancelled card was photographed on the deploy as well.
+  - **The emails went live 2026-12-29 through the Management API, NOT `supabase config push`.**
+    That push would also have pushed the SMTP block, whose password is `env(RESEND_API_KEY)`, a
+    variable not set in this environment.
+    - Only the four template fields were PATCHed. Before, the live templates were checked
+      byte-identical to the repo's, so nothing set from the dashboard was overwritten.
+    - After: the four fields equal the repo, and the only other changed key is Supabase's own
+      derived `mailer_subjects_custom_contents` flag. SMTP and the other 239 settings are
+      unchanged.
+    - **Not checked:** an email actually received. That needs an inbox this session cannot read.
 
 **Re-verify when:** Mihai says the trials are over.
 - Then the 30 October decision is reactivated explicitly, not by default.
