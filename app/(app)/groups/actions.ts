@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { checkCapability } from "@/lib/capabilities";
 import {
   SESSION_CONFIRMATION_FUTURE_ERROR,
+  SESSION_CONFIRMATION_CANCELLED_ERROR,
   SESSION_CONFIRMATION_MONTH_CLOSED_ERROR,
   SESSION_ATTENDANCE_MONTH_CLOSED_ERROR,
   SESSION_ATTENDANCE_FUTURE_ERROR,
@@ -558,6 +559,11 @@ export async function confirmSessionAttendance(
   // Only ever returned for confirmed === true -- clearing is never guarded.
   if (data === "future_session") {
     return { ok: false, error: SESSION_CONFIRMATION_FUTURE_ERROR };
+  }
+  // 202612290001 (item 199): setting a confirmation on a cancelled workshop.
+  // Only ever returned for confirmed === true -- clearing is never guarded.
+  if (data === "session_cancelled") {
+    return { ok: false, error: SESSION_CONFIRMATION_CANCELLED_ERROR };
   }
 
   revalidatePath(`/groups/${groupId}`);

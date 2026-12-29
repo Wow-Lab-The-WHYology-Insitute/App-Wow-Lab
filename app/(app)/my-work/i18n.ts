@@ -30,9 +30,13 @@ export const myWorkDict: Dictionary = {
     en: "{{count}} of your workshops aren't confirmed, and {{month}} is already closed — you can no longer confirm them yourself. Ask Operations to correct them.",
     ro: "{{count}} dintre atelierele tale nu sunt confirmate, iar {{month}} este deja închisă — nu le mai poți confirma singur. Cere-i Operațiunilor să le corecteze.",
   },
+  // §21 on text (2026-12-10, fixed 2026-12-29): the old sentence was about
+  // everything the PERSON delivered ("pe care le-ai livrat") and was false for
+  // Teodora, who has workshops in the timesheet the app does not hold. It now
+  // states only what the application holds.
   unconfirmed_none: {
-    en: "Every workshop you've delivered is confirmed.",
-    ro: "Toate atelierele pe care le-ai livrat sunt confirmate.",
+    en: "Every workshop of yours in the app is confirmed.",
+    ro: "Toate atelierele tale din aplicație sunt confirmate.",
   },
 
   confirmed_this_month: { en: "Workshops confirmed this month", ro: "Ateliere confirmate luna aceasta" },
@@ -69,6 +73,13 @@ export const myWorkDict: Dictionary = {
   // label never asked the same question. "To confirm" is a next step; a
   // workshop that cannot be confirmed yet has no next step to name.
   upcoming_not_yet: { en: "Not yet", ro: "Încă nu" },
+  // State (b): the section stays, and says it is empty IN THE APP (§21) --
+  // the app does not know the person's real calendar.
+  upcoming_none: {
+    en: "You have no workshops scheduled in the app from today on.",
+    ro: "Nu ai niciun atelier programat în aplicație de azi înainte.",
+  },
+  upcoming_groups_link: { en: "See your groups →", ro: "Vezi grupele tale →" },
   upcoming_confirm_hint: {
     en: "Open a workshop to confirm you taught it.",
     ro: "Deschide un atelier pentru a confirma că l-ai ținut.",
@@ -103,9 +114,14 @@ export const myWorkDict: Dictionary = {
 
   // The no-allocations case: one plain line, not a grid of five zeros --
   // five zeros read as a broken page, one sentence reads as a true one.
+  //
+  // §21 on text (2026-12-10, fixed 2026-12-29): "Nu ai încă niciun atelier
+  // alocat" was a sentence about the person, false for Andrada, Raluca and
+  // Sonia, who taught in that very window per the timesheet. It now states
+  // what the application holds.
   nothing_allocated: {
-    en: "You have no workshops allocated yet. When Operations schedules you onto a workshop, it will show up here.",
-    ro: "Nu ai încă niciun atelier alocat. Când Operațiunile te programează la un atelier, va apărea aici.",
+    en: "You have no workshops recorded in the app. When Operations schedules you onto a workshop, it will show up here.",
+    ro: "Nu ai ateliere înregistrate în aplicație. Când Operațiunile te programează la un atelier, va apărea aici.",
   },
 
   // Lesson-plan decisions (item 117). The notification a trainer meets on

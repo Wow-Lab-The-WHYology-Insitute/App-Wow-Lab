@@ -448,6 +448,9 @@
   "2e2f6e29c4ea864cb43a601c964081bd1260ea4f5f3f7d4ebaa297cdbd6b190b": [
    "set_config"
   ],
+  "2ebae5c6859b09c3c553223a62afa60d4ced090cdf6463bc2a8dbbe70170aa77": [
+   "set_config"
+  ],
   "2ff3a3724b3923df276625a91c039d83e42926a5808532a575ba8eb14c13141d": [
    "actual",
    "check_name",
@@ -483,6 +486,9 @@
    "check_name",
    "expected",
    "pass"
+  ],
+  "32a0e9c455d31b64b135254df77bcaea3cd599304c9f34ad0dc5c771bd440806": [
+   "set_config"
   ],
   "3364ac266d06451252b8435859b002e7211005c780c87da4dd7029d33546934d": [
    "rpc_confirm_session_attendance"
@@ -893,6 +899,9 @@
    "expected",
    "pass"
   ],
+  "59f2e38227cc801005988474129ec9a863ca82791f650b9fae1d3d0aec695442": [
+   "set_config"
+  ],
   "59f2f31a864e4883c93539ad33f9559c62d367d1a9abea9a0af5062414d6c025": [
    "actual",
    "check_name",
@@ -1024,6 +1033,12 @@
   ],
   "65c508bd3ea616fde145cecff92eb2f4977355659b9457fbdbd5c2b847c535a2": [
    "set_config"
+  ],
+  "6619d1bf2b5ec37fe628a288cea00d66aad8d8d53a7abc469b2fae18d240acef": [
+   "actual",
+   "check_name",
+   "expected",
+   "pass"
   ],
   "6663fe9b835ae11a98ea0d24ecce216f939a00b1fdb285d24d516b3d34ad307c": [
    "actual",
@@ -1378,6 +1393,9 @@
    "expected",
    "pass"
   ],
+  "7fd5130fd58ebd7e8fc0bf99227fb9ed4da9b87acb17765dea0ea01af407cce9": [
+   "set_config"
+  ],
   "800180f91faa50e43f5eac61004923b5c069299f26a4e49d12a13e57f9dc1743": [
    "set_config"
   ],
@@ -1459,6 +1477,9 @@
    "check_name",
    "expected",
    "pass"
+  ],
+  "84ee868f5a67d0ab6e0f874a6ad13826c4168d402a88f6b602663726945c9b45": [
+   "set_config"
   ],
   "85245bfed7b63421abb2bf8da324f49418d30a8c60cce90950fc83cc09cd3a50": [
    "set_config"
@@ -1568,6 +1589,9 @@
    "check_name",
    "expected",
    "pass"
+  ],
+  "8f03092c5e427a0dcc4ae684e29d69e1d9219dcc6b6036c3abda8a2b6df4e6ad": [
+   "set_config"
   ],
   "8f03684a8be101b7e5311fbde7b57481e2b7735b43c6487f73bdd0466571dc9d": [
    "set_config"
@@ -1944,6 +1968,12 @@
   "aefc72fc026df0a63027ef4b4201fe6f94ed8f550b8b8c5b1e16a6e89fcf3aa2": [
    "set_config"
   ],
+  "af0cc57de3feb04fab35133c899297d893853ca98dfe4db7fe001ecaa02ff661": [
+   "actual",
+   "check_name",
+   "expected",
+   "pass"
+  ],
   "af74ec5df872b6dc58708143f7fd05a430823ac85ced23e5b200eac61cf70035": [
    "set_config"
   ],
@@ -1964,6 +1994,9 @@
   ],
   "b176b02c94dbf167bc6edf1b23808869bf1982907cbbbde980a3068fb1468359": [
    "rpc_confirm_session_attendance"
+  ],
+  "b218bc6594ec2c74f4ac65db83573844dbd840a25014e2b40a296902e4598727": [
+   "set_config"
   ],
   "b2ee12af773b8c1de9cce7cac636d8869def59843bc3110e38d8c4b9b7b9bcfe": [
    "actual",
@@ -2065,6 +2098,9 @@
    "expected",
    "pass"
   ],
+  "ba415faa97831413aa598c3c9d0510d2a8f6362382ce07824da31bbb40f2d897": [
+   "set_config"
+  ],
   "bb69e20497b153f7fe21474156f02d4e5c88c098d5b651246a52f19ee135a8d4": [
    "set_config"
   ],
@@ -2108,6 +2144,9 @@
    "pass"
   ],
   "bdcc49af43032cd80953e7893a9fc6de1faa9598dc1b5e984e5510769a869895": [
+   "set_config"
+  ],
+  "be9170b44bc90935e6beea39deaf8cc35dce8b93086dcf67cfb9ba2015b9904a": [
    "set_config"
   ],
   "bf61fea2947f923eb52aaf45ef5bcaeaadcbae21500ac8b8752584e211e4a171": [
@@ -2361,6 +2400,9 @@
   "d8fb7a315fcd31d6da387b5a6beccf08b8856e72740277d7b5e96e5167b35819": [
    "set_config"
   ],
+  "d9056dfdd08f1b7a5f168daf536596a75126d96342d47871a0438f75b07be842": [
+   "set_config"
+  ],
   "d9849477c224e3e40368a4828a998c6fedec3aa4521edba1db090640bba9728a": [
    "set_config"
   ],
@@ -2444,10 +2486,16 @@
   "e356358d875e3190f37460fd0693057453ab60e0496b184ecbd900201e1cce5c": [
    "set_config"
   ],
+  "e46c60150f95f8ec24c9fb2a67bd70805547fab082d117fe8dacc73f37178ae7": [
+   "set_config"
+  ],
   "e47947ce2f24f9a8d72f14f4480f507e33cd7d66bb71cd3c21ab82efb095d6aa": [
    "set_config"
   ],
   "e48e98e08c9b741983c1a62ddeb3b0b3f2fd07c4d840882cd226cffeab3e9e5a": [
+   "set_config"
+  ],
+  "e4db0bab4832ff8fe4d4e80bdc321c296dfd3a1a89eed8dc9bf3963e25f47d68": [
    "set_config"
   ],
   "e4f3904c7c6eaa6ed5a04c74e7e36d0cce4a679404aa159d9bdadc6f34647684": [
@@ -2522,11 +2570,17 @@
   "e88cb6cf87387f01051ba9effdfad3441551375c364a2f1aee8a8e941e28175d": [
    "set_config"
   ],
+  "e961943aa58471fcbca327e8f2185506491e03a1260cbbda0aaeae2be9027957": [
+   "set_config"
+  ],
   "e9773d9a497b5dba54df5e9f2d76ac780d955d29d8a8fe15069c74326c8d1835": [
    "set_config"
   ],
   "e9d6a15df81746140a462b586e52ecfb845b590d50e767b2d37ddb36b0f4899d": [
    "set_config"
+  ],
+  "e9e8d2bf18eba475e1e433766cc8879926e0a1096eb5883cd7d8be6a3c90ba09": [
+   "rpc_cancel_session"
   ],
   "eaa4ee248af1714ef7083578fa66789adcbd3d7d82fd97239bbe55b6c4913aa6": [
    "actual",

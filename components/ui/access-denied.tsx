@@ -35,13 +35,18 @@ const accessDeniedDict: Dictionary = {
     en: "You don't have the right to manage members in any organization.",
     ro: "Nu ai dreptul să administrezi membrii în nicio organizație.",
   },
+  // Capability keys are not words a person can act on (the /admin/users
+  // sibling above was fixed 2026-12-03; these two were not, item 212). Each
+  // now names what the page shows. The payroll one also stops naming ONE
+  // capability: the gate admits three (finance.operations.*,
+  // org.settings.manage, finance.approvals.approve -- payroll/page.tsx).
   access_denied_no_finance_capability: {
-    en: "You don't have finance.operations.* or finance.reporting.* in any organization.",
-    ro: "Nu deții finance.operations.* sau finance.reporting.* în nicio organizație.",
+    en: "You don't have the right to see the payment settings in any organization.",
+    ro: "Nu ai dreptul să vezi setările de plată în nicio organizație.",
   },
   access_denied_no_payroll_capability: {
-    en: "You don't have finance.operations.* in any organization.",
-    ro: "Nu deții finance.operations.* în nicio organizație.",
+    en: "You don't have the right to see trainer pay in any organization.",
+    ro: "Nu ai dreptul să vezi plata trainerilor în nicio organizație.",
   },
 };
 

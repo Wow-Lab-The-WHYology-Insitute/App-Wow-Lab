@@ -337,12 +337,16 @@ sender_name = "WOW LAB"
 # only applies without a custom SMTP provider configured. Re-verified via a
 # read-only fetch immediately after that push — both templates now serve the
 # token_hash link shown here.
+# Subjects and bodies are Romanian first, English after (2026-12-29, OPEN_ITEMS
+# item 212): the email is the first thing a trainer sees and it was English
+# only; an email cannot read the browser locale the app uses, so it carries
+# both.
 [auth.email.template.invite]
-subject = "You've been invited"
+subject = "Ai un cont în WOW LAB OS · You've been invited"
 content_path = "./supabase/templates/invite.html"
 
 [auth.email.template.magic_link]
-subject = "Your sign-in link"
+subject = "Linkul tău de conectare · Your sign-in link"
 content_path = "./supabase/templates/magic_link.html"
 
 # Uncomment to customize notification email template

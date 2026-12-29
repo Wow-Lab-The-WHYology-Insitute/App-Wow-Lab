@@ -346,6 +346,11 @@ is in Romanian; code, comments, commits and this file are in English.
   - **Measured:** a swap on an APPROVED slot hands the frozen amount to the new person. My variant
     is to refuse, with approval withdrawal as the route, not 195.
   - **Real data:** 0 survivors. Cancel/confirm contradictions: a rule is proposed. Nothing built.
+  - **BUILT 2026-12-29 (`202612290001`):** a trainer cannot CONFIRM a cancelled workshop, ANY
+    category, no override; clearing stays allowed. The button is gone, and `/my-work`'s banner and
+    list are one list (`owed`). Points 1–2 (swaps) are NOT built.
+  - **FOUND, NOT fixed:** `/payroll`'s unconfirmed-slot count includes a cancelled slot. It is a
+    calculation, the round's stop condition, and it waits for Mihai.
 - **Item 200 — register items decided and never done: 149, 5, 153, 21.** 160 and 188 are the
   inverse (done, not marked). A register check is proposed, not built.
 - **Item 196, BUILT 2026-11-17 (`202611170001`) — the guard now covers grade assignments and a
@@ -441,6 +446,10 @@ is in Romanian; code, comments, commits and this file are in English.
     touching. Then `/my-work`'s two. State (b) is closed: one person in it (Teodora), and its
     sentence is false for her. The cause
     is coverage, not weekly cadence: "Ce urmează" has no date window. Not fixed: walkthrough first.
+  - **2026-12-29 (Mihai): the walkthrough is NO LONGER a precondition.** Every fixed text is
+    verified RENDERED at 390px instead. All 12 §21 texts (+1 found) are fixed, and so are state
+    (b)'s two holes and the five interface defects. Item 212 has the old → new pairs and the list
+    of what was NOT rendered.
   - **The walkthrough has two halves, and only the trainer half exists (Mihai, 2026-12-21).** The
     FINANCE half (`/payroll`) is NOT BUILT, by decision, until the trainer walkthrough is done.
     - **What it has to cover:** the two false sentences, approval (0 ever in wow-lab), item 195's

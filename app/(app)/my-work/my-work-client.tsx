@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useTranslations, useLocale } from "@/lib/i18n";
 import { myWorkDict } from "./i18n";
+import { groupsDict } from "../groups/i18n";
 
 export type UpcomingSession = {
   id: string;
@@ -46,12 +47,23 @@ export function MyWorkClient({
   todayIso: string;
 }) {
   const t = useTranslations(myWorkDict);
+  // The module's display name lives in the groups dictionary (module_*), the
+  // same label the group page shows. "What's next" used to print the stored
+  // code itself ("doctor" for "I Wanna Be a Doctor", item 212's walkthrough).
+  const tg = useTranslations(groupsDict);
+  const moduleLabel = (m: string) => (`module_${m}` in groupsDict ? tg(`module_${m}`) : m);
   const { locale } = useLocale();
 
   const monthName = new Date(`${monthStart}T00:00:00Z`).toLocaleDateString(
     locale === "ro" ? "ro-RO" : "en-GB",
     { month: "long", year: "numeric", timeZone: "UTC" },
   );
+
+  // unconfirmed_open puts the month FIRST in its second sentence, and ro-RO
+  // month names are lowercase ("decembrie 2026"), so it read ". decembrie
+  // 2026 este încă deschisă" (item 212's walkthrough). Capitalised only
+  // there: unconfirmed_closed has it mid-sentence, where lowercase is right.
+  const monthNameAtSentenceStart = monthName.charAt(0).toLocaleUpperCase(locale) + monthName.slice(1);
 
   const hours = minutesThisMonth / 60;
   // One decimal only when it isn't whole -- "2 h" reads better than
@@ -75,7 +87,7 @@ export function MyWorkClient({
         <p className="font-body text-ink bg-brand-pink/10 rounded-lg px-4 py-3 text-sm">
           {monthClosed
             ? t("unconfirmed_closed", { count: unconfirmedCount, month: monthName })
-            : t("unconfirmed_open", { count: unconfirmedCount, month: monthName })}
+            : t("unconfirmed_open", { count: unconfirmedCount, month: monthNameAtSentenceStart })}
         </p>
       ) : (
         hasAnySessions && (
@@ -105,6 +117,27 @@ export function MyWorkClient({
             }
           />
         </div>
+      )}
+
+      {/* State (b), measured 2026-12-10 (item 212): every workshop confirmed
+          and none ahead. This section used to DISAPPEAR, which a person
+          cannot tell from "it did not load", and nothing left on the page was
+          a link. It now stays, says that nothing is scheduled in the app, and
+          leads to the groups list -- reachable before only by typing the
+          address. */}
+      {hasAnySessions && upcoming.length === 0 && (
+        <section className="rounded-2xl border border-black/5 bg-white p-section shadow-sm">
+          <p className="font-body text-muted text-xs font-bold tracking-wide uppercase">
+            {t("upcoming_label")}
+          </p>
+          <p className="font-body text-muted mt-3 text-sm">{t("upcoming_none")}</p>
+          <Link
+            href="/groups"
+            className="font-body text-brand-pink mt-2 flex min-h-11 items-center text-sm font-semibold"
+          >
+            {t("upcoming_groups_link")}
+          </Link>
+        </section>
       )}
 
       {upcoming.length > 0 && (
@@ -137,7 +170,7 @@ export function MyWorkClient({
                         )}
                       </span>
                       <span className="font-body text-muted text-xs">
-                        {[s.schoolName, s.module].filter(Boolean).join(" · ") || "—"}
+                        {[s.schoolName, s.module ? moduleLabel(s.module) : null].filter(Boolean).join(" · ") || "—"}
                       </span>
                     </span>
                     <span className="font-body text-muted shrink-0 text-xs">

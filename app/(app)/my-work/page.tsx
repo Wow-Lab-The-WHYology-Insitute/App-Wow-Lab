@@ -108,10 +108,21 @@ export default async function MyWorkPage() {
   const hasHappened = (s: SessionRow) => s.session_date <= todayIso;
   const notCancelled = (s: SessionRow) => s.status !== "cancelled";
 
-  // Only sessions that have already happened can be "missing" a
-  // confirmation in any meaningful sense -- a workshop next week isn't
-  // late, so counting it would turn a normal state into a warning.
-  const unconfirmed = mine.filter((s) => s.session_date <= todayIso && myConfirmedAt(s) === null);
+  // ONE list, read by BOTH the banner and "What's next" (OPEN_ITEMS item 199,
+  // 2026-12-29). The banner used to filter on its own -- past-or-today and
+  // unconfirmed, cancelled INCLUDED -- while the list below excluded
+  // cancelled workshops. Cătălina saw "4 aren't confirmed" with nothing on the
+  // screen to act on: the four were her autumn-break cancellations. A
+  // cancelled workshop cannot be confirmed any more (202612290001), so it is
+  // not owed, and the banner and the list now count the same rows because
+  // they ARE the same rows.
+  //
+  // Only workshops that have already happened can be "missing" a
+  // confirmation -- a workshop next week isn't late, so counting it would turn
+  // a normal state into a warning.
+  const owed = mine
+    .filter((s) => s.session_date <= todayIso && notCancelled(s) && myConfirmedAt(s) === null)
+    .sort((a, b) => a.session_date.localeCompare(b.session_date));
 
   // Bounded to the current school year, and cancelled workshops do not make
   // a group "assigned" -- a group whose only session this year was called off
@@ -152,11 +163,13 @@ export default async function MyWorkPage() {
   // first -- the longest-standing one), then today, then future. A future
   // row only appears here once every debt row and today's row are already
   // shown and there is still room in the five.
-  const overdueDebt = mine
-    .filter((s) => s.session_date < todayIso && notCancelled(s) && myConfirmedAt(s) === null)
-    .sort((a, b) => a.session_date.localeCompare(b.session_date));
-  const todaySessions = mine
-    .filter((s) => s.session_date === todayIso && notCancelled(s))
+  //
+  // 2026-12-29: the debt part of this list IS `owed` above (today's
+  // unconfirmed workshop included, at its end), so the banner's number and
+  // the "To confirm" rows cannot disagree. Today's already-confirmed workshop
+  // still shows, after the debt, as before.
+  const todayConfirmed = mine
+    .filter((s) => s.session_date === todayIso && notCancelled(s) && myConfirmedAt(s) !== null)
     .sort((a, b) => a.session_date.localeCompare(b.session_date));
   const futureSessions = mine
     .filter((s) => s.session_date > todayIso && notCancelled(s))
@@ -173,9 +186,9 @@ export default async function MyWorkPage() {
   // preview this plafond was always meant for -- fill whatever room is
   // left after every overdue and today's row is already shown.
   const upcomingSessions = [
-    ...overdueDebt,
-    ...todaySessions,
-    ...futureSessions.slice(0, Math.max(0, 5 - overdueDebt.length - todaySessions.length)),
+    ...owed,
+    ...todayConfirmed,
+    ...futureSessions.slice(0, Math.max(0, 5 - owed.length - todayConfirmed.length)),
   ];
 
   const upcomingGroupIds = [...new Set(upcomingSessions.map((s) => s.group_id))];
@@ -311,7 +324,7 @@ export default async function MyWorkPage() {
       <MyWorkClient
       hasAnySessions={mine.length > 0}
       confirmedThisMonth={confirmedThisMonth}
-      unconfirmedCount={unconfirmed.length}
+      unconfirmedCount={owed.length}
       monthClosed={monthClosed}
       monthStart={monthStart}
       groupsAssigned={groupsAssigned}

@@ -788,6 +788,16 @@ first):
 
 The list covers dictionary text only. Text built in code outside the dictionaries was not read.
 
+**FIXED 2026-12-29, all twelve** (Mihai dropped the walkthrough as a precondition; `OPEN_ITEMS.md`
+item 212 has every old → new pair):
+- Each sentence now says "in the app" / "recorded" / "linked".
+- **A thirteenth was found while fixing `/payroll`:** `summary_sessions_count`, "Workshops this
+  month ({{n}})". It is fixed the same way.
+- **Rendered at 390px:** `/my-work`'s two, `/payroll`'s three and `empty_no_groups_trainer`.
+- **Not rendered (no test account is in those states):** `no_entity_yet`,
+  `sums_entity_unlinked`, `unpriceable_no_trainer`, `unpriceable_no_grade`,
+  `pay_reason_no_session`, `empty_no_sessions` and `empty_no_sessions_trainer`.
+
 **Fix order: `OPEN_ITEMS.md` item 212** (Mihai, 2026-12-10).
 1. `/payroll`'s two, first.
 2. Then `/my-work`'s two.

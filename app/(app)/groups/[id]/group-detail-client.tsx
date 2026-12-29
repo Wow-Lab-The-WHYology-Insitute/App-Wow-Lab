@@ -15,6 +15,7 @@ import {
   SESSION_ATTENDANCE_MONTH_CLOSED_ERROR,
   SESSION_CONFIRMATION_NOT_ASSIGNED_ERROR,
   SESSION_CONFIRMATION_FUTURE_ERROR,
+  SESSION_CONFIRMATION_CANCELLED_ERROR,
   SESSION_ATTENDANCE_FUTURE_ERROR,
 } from "../session-write-errors";
 
@@ -287,6 +288,8 @@ export function GroupDetailClient({
             setError(t("confirmation_not_assigned_error"));
           } else if (result.error === SESSION_CONFIRMATION_FUTURE_ERROR) {
             setError(t("confirmation_future_error"));
+          } else if (result.error === SESSION_CONFIRMATION_CANCELLED_ERROR) {
+            setError(t("confirmation_cancelled_error"));
           } else {
             setError(result.error);
           }
@@ -730,6 +733,7 @@ function ConfirmationControl({
   isOwnSlot,
   canCorrect,
   isFuture,
+  isCancelled,
   isPending,
   isSaving,
   onToggle,
@@ -739,6 +743,7 @@ function ConfirmationControl({
   isOwnSlot: boolean;
   canCorrect: boolean;
   isFuture: boolean;
+  isCancelled: boolean;
   isPending: boolean;
   isSaving: boolean;
   onToggle: (checked: boolean) => void;
@@ -757,6 +762,18 @@ function ConfirmationControl({
     // nothing on being tapped; a sentence says what to do instead, and it is
     // the SAME fact 202610220001's guard enforces -- the screen and the
     // database refusing for one reason rather than two.
+    // Cancelled (202612290001, item 199): the database refuses the
+    // confirmation for every category, so the button is not offered either --
+    // the same one-reason rule as `confirmation_not_yet` below. Checked first:
+    // a cancelled future workshop is not "not yet", it is not at all. A
+    // cancelled workshop that IS confirmed (written before the guard; 0 exist)
+    // falls through to the Undo below, which is its repair.
+    if (!confirmed && isCancelled) {
+      return (
+        <p className="font-body text-muted mt-1 text-xs">{t("confirmation_cancelled")}</p>
+      );
+    }
+
     if (!confirmed && isFuture) {
       return (
         <p className="font-body text-muted mt-1 text-xs">{t("confirmation_not_yet")}</p>
@@ -900,6 +917,7 @@ function SessionTableRow({
                 isOwnSlot={session.trainer_principal_id === viewerId}
                 canCorrect={canCorrectConfirmation}
                 isFuture={isFuture}
+                isCancelled={session.status === "cancelled"}
                 isPending={isPending}
                 isSaving={savingConfirmationSlot === "principal"}
                 onToggle={(checked) => onToggleConfirmation("principal", checked)}
@@ -915,6 +933,7 @@ function SessionTableRow({
                 isOwnSlot={session.trainer_secundar_id === viewerId}
                 canCorrect={canCorrectConfirmation}
                 isFuture={isFuture}
+                isCancelled={session.status === "cancelled"}
                 isPending={isPending}
                 isSaving={savingConfirmationSlot === "secundar"}
                 onToggle={(checked) => onToggleConfirmation("secundar", checked)}
@@ -1154,6 +1173,7 @@ function SessionCard({
               isOwnSlot={session.trainer_principal_id === viewerId}
               canCorrect={canCorrectConfirmation}
               isFuture={isFuture}
+              isCancelled={session.status === "cancelled"}
               isPending={isPending}
               isSaving={savingConfirmationSlot === "principal"}
               onToggle={(checked) => onToggleConfirmation("principal", checked)}
@@ -1169,6 +1189,7 @@ function SessionCard({
               isOwnSlot={session.trainer_secundar_id === viewerId}
               canCorrect={canCorrectConfirmation}
               isFuture={isFuture}
+              isCancelled={session.status === "cancelled"}
               isPending={isPending}
               isSaving={savingConfirmationSlot === "secundar"}
               onToggle={(checked) => onToggleConfirmation("secundar", checked)}

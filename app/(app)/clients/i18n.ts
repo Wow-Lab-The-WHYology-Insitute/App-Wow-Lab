@@ -69,7 +69,8 @@ export const clientsDict: Dictionary = {
   detail_legal_name: { en: "Legal name", ro: "Denumire legală" },
   detail_cui: { en: "CUI", ro: "CUI" },
   detail_added: { en: "Added", ro: "Adăugat" },
-  no_entity_yet: { en: "No contracts yet", ro: "Fără contracte încă" },
+  // §21 on text (2026-12-29): states what the APP holds, not a fact about the world.
+  no_entity_yet: { en: "No contracts in the app", ro: "Niciun contract în aplicație" },
   // Item 52's one-off-workshop extension: the default delivery address
   // for every group at this client (overridable per group).
   detail_address: { en: "Address", ro: "Adresă" },

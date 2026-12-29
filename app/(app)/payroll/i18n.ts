@@ -82,10 +82,26 @@ export const payrollDict: Dictionary = {
   // kind -- a suppressed copy of the warning box would just become the
   // box people learn to click past. Only the has-unconfirmed state gets
   // the orange treatment, and it's the only one anyone needs to act on.
-  summary_no_sessions: { en: "No workshops in {{month}}.", ro: "Niciun atelier în {{month}}." },
+  //
+  // §21 on text (DATABASE_CONVENTIONS.md; OPEN_ITEMS item 212, fixed
+  // 2026-12-29). Both used to state the MONTH, not the application: "No
+  // workshops in June 2026" is false -- the timesheet has 42 rows in June
+  // 2026 (2026-11-04 export) and the app holds no session before 02.09.2026,
+  // and this page accepts any month. "{{n}} workshops this month" gave the
+  // app's count as the month's total. Both now say "in the app", so they stay
+  // true whatever happened outside it. "Atelier", not Mihai's proposed
+  // "sesiune": the screen's own word everywhere else is atelier.
+  //
+  // The count is a label with a colon, not "{{n}} ateliere": Romanian plurals
+  // (1 / 2-19 / 20+ "de") make an inline count wrong at n=1 and n>=20 -- the
+  // reason summary_sessions_count below already brackets its number.
+  summary_no_sessions: {
+    en: "No workshops recorded in the app for {{month}}.",
+    ro: "Niciun atelier înregistrat în aplicație pentru {{month}}.",
+  },
   summary_all_confirmed: {
-    en: "{{n}} workshops this month. All {{total}} trainer slots are confirmed.",
-    ro: "{{n}} ateliere în această lună. Toate cele {{total}} sloturi de trainer sunt confirmate.",
+    en: "Workshops in the app this month: {{n}}. All trainer slots ({{total}}) are confirmed.",
+    ro: "Ateliere în aplicație luna aceasta: {{n}}. Toate sloturile de trainer ({{total}}) sunt confirmate.",
   },
   // Count in parentheses rather than in the sentence. Romanian has three
   // plural forms (1 / 2-19 / 20+ with "de"), so "{{n}} ateliere" was wrong at
@@ -93,9 +109,13 @@ export const payrollDict: Dictionary = {
   // a bracketed count sidesteps all three without Intl.PluralRules, and it is
   // the pattern "Ateliere ({{count}})" already uses elsewhere. The sentences
   // that genuinely need the number inline are left for a later pass.
+  // The same §21 defect as summary_all_confirmed, in the state with
+  // unconfirmed slots: the app's count under a label naming the month.
+  // Found while fixing the pair above (2026-12-29); not in the 2026-12-10
+  // inventory.
   summary_sessions_count: {
-    en: "Workshops this month ({{n}})",
-    ro: "Ateliere în această lună ({{n}})",
+    en: "Workshops in the app this month ({{n}})",
+    ro: "Ateliere în aplicație luna aceasta ({{n}})",
   },
   summary_unconfirmed_heading: {
     en: "{{n}} of {{total}} trainer slots are not confirmed",
@@ -153,20 +173,23 @@ export const payrollDict: Dictionary = {
     en: "the group has no language recorded",
     ro: "grupa nu are limba înregistrată",
   },
+  // §21 on text (2026-12-29): states what the APP holds, not a fact about the world.
   unpriceable_no_trainer: {
-    en: "no trainer in either slot — there is nobody to pay",
-    ro: "niciun trainer în niciunul din sloturi — nu e cine să fie plătit",
+    en: "no trainer recorded in either slot — the app has nobody to pay for it",
+    ro: "niciun trainer înregistrat în niciunul din sloturi — aplicația nu are cui să plătească",
   },
+  // The grade is the app's record; item 197 measured it trailing the
+  // timesheet's for two people.
   unpriceable_no_grade: {
-    en: "{{name}} has no grade effective on this date",
-    ro: "{{name}} nu are un grad valabil la această dată",
+    en: "{{name}} has no grade in the app effective on this date",
+    ro: "{{name}} nu are în aplicație un grad valabil la această dată",
   },
   // The same fact when the viewer cannot read that person's name. Not
   // "Unknown has no grade" -- that sentence names nobody and is less
   // actionable than naming the column it was written to avoid naming.
   unpriceable_no_grade_unnamed: {
-    en: "someone allocated to this workshop has no grade effective on this date, and their name is not visible to your role",
-    ro: "o persoană alocată acestui atelier nu are un grad valabil la această dată, iar numele ei nu este vizibil pentru rolul tău",
+    en: "someone allocated to this workshop has no grade in the app effective on this date, and their name is not visible to your role",
+    ro: "o persoană alocată acestui atelier nu are în aplicație un grad valabil la această dată, iar numele ei nu este vizibil pentru rolul tău",
   },
 
   // ---- The sums, per trainer ----
@@ -222,9 +245,10 @@ export const payrollDict: Dictionary = {
   // The broken chain: the group has no contract, so there is no entity to
   // invoice from. The amount is known — this is not a pay failure, which is
   // why it is a heading and not a reason_code.
+  // §21 on text (2026-12-29): states what the APP holds, not a fact about the world.
   sums_entity_unlinked: {
-    en: "No invoicing entity — the group has no contract",
-    ro: "Fără entitate de facturare — grupa nu are contract",
+    en: "No invoicing entity — the group has no contract linked in the app",
+    ro: "Fără entitate de facturare — grupa nu are un contract legat în aplicație",
   },
   sums_entity_unlinked_hint: {
     en: "These amounts are correct but cannot be assigned to an entity. Link the group to its contract, and they move to the right one.",
@@ -381,9 +405,11 @@ export const payrollDict: Dictionary = {
     en: "no trainer in this slot",
     ro: "niciun trainer în acest slot",
   },
+  // §21 on text (2026-12-29): the ROW was deleted from the app; the workshop
+  // itself may well have happened.
   pay_reason_no_session: {
-    en: "this workshop no longer exists",
-    ro: "acest atelier nu mai există",
+    en: "this workshop is no longer in the app",
+    ro: "acest atelier nu mai este în aplicație",
   },
   // Should be unreachable: the function is only ever asked about a trainer
   // who holds one of the two slots on that workshop. Worded plainly anyway

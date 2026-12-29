@@ -456,7 +456,14 @@ export default async function GroupDetailPage({
           GroupInfoSection and TrainerResourcesSection on this page. */}
       <SessionPlansSection
         groupId={group.id}
-        sessions={sessionRows.map((s) => ({
+        // A cancelled workshop had no experiment, so it is not offered
+        // "Choose an experiment" (found on the 2026-12-07 walkthrough, item
+        // 212). One that somehow already carries a plan row stays listed, so
+        // nothing recorded disappears from the screen; 0 such rows existed
+        // when this was written (2026-12-29).
+        sessions={sessionRows
+          .filter((s) => s.status !== "cancelled" || planRows.some((r) => r.session_id === s.id))
+          .map((s) => ({
           id: s.id,
           session_date: s.session_date,
           trainer_principal_id: s.trainer_principal_id,

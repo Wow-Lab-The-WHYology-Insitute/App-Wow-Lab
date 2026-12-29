@@ -47,9 +47,17 @@
 <!-- Body -->
 <tr>
 <td style="padding:40px 36px;">
-<h1 style="margin:0 0 16px;font-size:22px;font-weight:700;color:#241A22;">Your sign-in link</h1>
-<p style="margin:0 0 28px;font-size:15px;line-height:1.6;color:#4A4048;">
-Click the button below to sign in to WOW LAB OS. This link can only be used once and expires in 24 hours.
+<!-- Romanian first, English under it (2026-12-29, OPEN_ITEMS item 212): this
+     email is the first thing a trainer sees, before any screen, and it was
+     English only. The app's language lives in the BROWSER (localStorage, then
+     navigator.language), which an email cannot read, so the email carries
+     both rather than guessing. -->
+<h1 style="margin:0 0 16px;font-size:22px;font-weight:700;color:#241A22;">Linkul tău de conectare</h1>
+<p style="margin:0 0 12px;font-size:15px;line-height:1.6;color:#4A4048;">
+Apasă butonul de mai jos ca să intri în WOW LAB OS. Linkul se poate folosi o singură dată și expiră în 24 de ore.
+</p>
+<p style="margin:0 0 28px;font-size:13px;line-height:1.5;color:#8B8088;">
+Your sign-in link: tap the button below to sign in to WOW LAB OS. It can be used once and expires in 24 hours.
 </p>
 
 <!-- Bulletproof button -->
@@ -58,14 +66,15 @@ Click the button below to sign in to WOW LAB OS. This link can only be used once
 <td align="center" bgcolor="#EC008C" style="border-radius:999px;background-color:#EC008C;background-image:linear-gradient(135deg,#EC008C 0%,#FAA21B 100%);">
 <a href="{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=magiclink" target="_blank"
 style="display:inline-block;padding:15px 40px;font-size:15px;font-weight:700;letter-spacing:0.5px;text-transform:uppercase;color:#ffffff;text-decoration:none;border-radius:999px;">
-Sign in
+Intră în cont · Sign in
 </a>
 </td>
 </tr>
 </table>
 
 <p style="margin:0;font-size:13px;line-height:1.5;color:#8B8088;">
-This link can only be used once and will expire in 24 hours. If you didn't request this email, you can safely ignore it.
+Dacă nu ai cerut acest email, îl poți ignora.<br>
+If you didn't request this email, you can safely ignore it.
 </p>
 </td>
 </tr>

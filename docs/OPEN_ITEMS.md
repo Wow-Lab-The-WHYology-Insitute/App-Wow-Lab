@@ -11984,6 +11984,51 @@ sanctioned path).
   refusal: clearing confirmations on swaps while approved slots still transfer would close the
   smaller hole and leave the money one open.
 
+**BUILT 2026-12-29 (Mihai's autonomous round, `202612290001`): the trainer's direction of points
+4–5. A trainer cannot CONFIRM a cancelled workshop, for any category, and no parameter overrides
+it.**
+- **Numbering, so nobody reads it twice:** Mihai's round called this "item 199 point 1". In this
+  item, point 1 is the trainer SWAP. What was built is point 5's first bullet plus point 4's
+  banner, the "confirm on a cancelled session" direction. **Point 1 (swap) and point 2 (approved
+  swap) are NOT built**; point 2 is still blocked on question 11.
+- **No exception, Mihai's, 2026-12-29.** This narrows rule A: `scoala_a_anulat_neanuntat` gets
+  no trainer path either. The empty-room case stays question 12, NOT built. What that costs was
+  checked, not assumed:
+  - **Pay: nothing.** `calculate_session_pay` pays that category from the cancellation itself,
+    and does not read the confirmation.
+  - **Approval:** it needs a confirmation (the CHECK from item 186). The one route left is
+    Operations' `rpc_correct_session_confirmation`, **deliberately unchanged**: rule A names it
+    as the way a person resolves a contradiction.
+  - **Data:** 0 sessions in that category exist, in any organization.
+- **Measured BEFORE building, as asked:** 0 sessions are cancelled AND confirmed, in every
+  organization. wow-lab has 6 cancelled, all `vacanta` and none confirmed; Test Org B has 1.
+  Nothing to report row by row, and nothing cleaned up.
+- **The guard is asymmetric, like the date guard.** SETTING returns `session_cancelled`. CLEARING
+  is allowed, because it is the repair. It is checked before the month gate, so a refusal names
+  the real reason.
+- **The three pieces:**
+  - **The database refuses.** `db/tests/confirmation_cancelled_guard.sql` was written first and
+    failed 4 of 8 against the live schema, with its controls passing. After the migration: 8/8,
+    and the SABOTAGE (the old body restored) flips.
+  - **The button is gone.** On a cancelled workshop the trainer's own slot shows "Anulat — un
+    atelier care nu s-a ținut nu se confirmă." instead. A stale page that still sends the tap
+    gets "Atelierul este anulat. Un atelier care nu s-a ținut se anulează, nu se confirmă."
+  - **The banner and the list are one list** (`owed` in `my-work/page.tsx`): past or today, not
+    cancelled, unconfirmed by me. The banner's number is `owed.length`, and the list's debt rows
+    ARE `owed`.
+- **Rendered at 390px, local build, Test Org B** (the walkthrough account). The banner reads 2,
+  where it read 3 on 2026-12-07, and the list shows exactly those two "De confirmat". On the group
+  page, the 24.11 cancelled card shows the sentence with no button.
+- **FOUND while verifying, NOT fixed (the round's stop condition):** `/payroll` makes the same
+  mistake on the finance side. Test Org B, November 2026, rendered: "4 din 6 sloturi de trainer
+  nu sunt confirmate", and the cancelled 24.11 workshop is listed under "NECONFIRMATE".
+  - It is a calculation (what counts as an unconfirmed slot before close), not a sentence.
+  - Whether a cancelled slot belongs on that list is not decided here: rule A's "a person
+    resolves" could argue either way.
+  - Reported to Mihai; nothing changed.
+- **Also found, not fixed (not in the round's list):** "Înregistrează prezența" on a cancelled
+  workshop was not looked at.
+
 **Re-verify when:** anything here is built. Re-run the approved-swap probe; it must refuse, and
 the unapproved swap must clear exactly the swapped slot's confirmation and leave the other slot
 alone.
@@ -13325,6 +13370,90 @@ data.** No cleanup of trial data may touch them. Re-measured 2026-12-03:
       It is corrected in place.
 - **What ends the trials** is Mihai saying the verification is done. The walkthrough is the
   instrument, not an automatic pass/fail gate.
+
+- **DECIDED 2026-12-29 (Mihai): the walkthrough is NO LONGER a precondition.** He dropped it, and
+  ran an autonomous round instead.
+  - **Its replacement, by his instruction:** every fixed text is verified RENDERED at phone width
+    (390px), not in code. A screen that could not be rendered is named as a limit.
+  - **The round's list, all done:**
+    1. item 199's cancelled-confirmation direction (item 199 above);
+    2. `/payroll`'s two sentences;
+    3. the rest of §21's inventory plus state (b)'s two holes;
+    4. the five interface defects.
+  - **Not done (the stop condition):** the `/payroll` unconfirmed count that includes a
+    cancelled slot (item 199 above).
+- **WHAT WAS FIXED 2026-12-29, old → new, so they can be compared.** Romanian is shown; English
+  moved the same way in both dictionaries.
+  - **`/payroll`:**
+    - `summary_no_sessions`: "Niciun atelier în {{month}}." → "Niciun atelier înregistrat în
+      aplicație pentru {{month}}."
+    - `summary_all_confirmed`: "{{n}} ateliere în această lună. Toate cele {{total}} sloturi…" →
+      "Ateliere în aplicație luna aceasta: {{n}}. Toate sloturile de trainer ({{total}}) sunt
+      confirmate."
+      - **"atelier", not Mihai's proposed "sesiune":** it is the screen's own word everywhere
+        else.
+      - **The count goes after a colon:** "{{n}} ateliere" is wrong in Romanian at n=1 and at
+        n≥20.
+    - `summary_sessions_count`, **a third one found while fixing the pair** (the same app count
+      under a month label, in the state with unconfirmed slots): "Ateliere în această lună
+      ({{n}})" → "Ateliere în aplicație luna aceasta ({{n}})".
+  - **`/my-work`:**
+    - `unconfirmed_none`: "Toate atelierele pe care le-ai livrat sunt confirmate." → "Toate
+      atelierele tale din aplicație sunt confirmate."
+    - `nothing_allocated`: "Nu ai încă niciun atelier alocat. …" → "Nu ai ateliere înregistrate
+      în aplicație. …" (the second sentence is unchanged).
+  - **The other eight:**
+    - `empty_no_groups_trainer`: "Nu ai încă nicio grupă alocată." → "Nu ai grupe în aplicație."
+    - `empty_no_sessions_trainer`: "Niciun atelier alocat ție în această grupă." → "Niciun atelier
+      al tău în aplicație pentru această grupă."
+    - `empty_no_sessions`: "Niciun atelier încă." → "Niciun atelier înregistrat în aplicație
+      pentru această grupă."
+    - `no_entity_yet`: "Fără contracte încă" → "Niciun contract în aplicație"
+    - `sums_entity_unlinked`: "… — grupa nu are contract" → "… — grupa nu are un contract legat
+      în aplicație"
+    - `unpriceable_no_trainer`: "… — nu e cine să fie plătit" → "niciun trainer înregistrat în
+      niciunul din sloturi — aplicația nu are cui să plătească"
+    - `unpriceable_no_grade`: "{{name}} nu are un grad valabil la această dată" → "{{name}} nu
+      are în aplicație un grad valabil la această dată". The `_unnamed` sibling changed the same
+      way.
+    - `pay_reason_no_session`: "acest atelier nu mai există" → "acest atelier nu mai este în
+      aplicație"
+  - **State (b)'s two holes:** "Ce urmează" no longer disappears. It says "Nu ai niciun atelier
+    programat în aplicație de azi înainte." and carries a 44px link, "Vezi grupele tale →", the
+    first link on that screen.
+  - **The five interface defects:**
+    1. **The emails.** The sign-in email is now Romanian first, English under it, subject
+       included. **The invite was changed the same way, beyond the list:** it is the very first
+       email a NEW trainer gets, with the same defect.
+    2. **`/payroll`'s refusal** says "Nu ai dreptul să vezi plata trainerilor în nicio
+       organizație." It used to name ONE capability while the gate admits three. The
+       `/payment-config` sibling was in the same dictionary with the same keys, and was fixed
+       too.
+    3. **"Ce urmează"** shows the module's label ("I Wanna Be a Doctor"), not its code.
+    4. **"Alege experimentul"** is no longer offered on a cancelled workshop. Any that already
+       carries a plan row stays listed; 0 exist.
+    5. **"Decembrie 2026 este încă deschisă":** capitalised only where the month starts the
+       sentence.
+- **RENDERED, and NOT rendered, 2026-12-29.** The renders were done at 390×844, on the local
+  build against the real database, as Test Org B test accounts, in RO and EN.
+  - **Rendered:**
+    - `/my-work` in three states: the walkthrough account, b3 for state (b), b5 for state (a);
+    - the walkthrough group page, with the settled bucket expanded;
+    - `/groups` empty (b5);
+    - `/payroll` refused (walkthrough account);
+    - `/payroll` for June 2026 (0 sessions) in RO and EN;
+    - `/payroll` for October 2026 (all confirmed) in RO and EN;
+    - `/payroll` for November 2026 (with unconfirmed slots);
+    - both email templates, from the template files.
+  - **NOT rendered, named as limits:**
+    - `no_entity_yet` (needs a client with no contract);
+    - `sums_entity_unlinked`, `unpriceable_no_trainer`, `unpriceable_no_grade` and
+      `pay_reason_no_session` (each needs a broken-chain state no test account is in);
+    - `empty_no_sessions` and `empty_no_sessions_trainer` (need a group with none);
+    - `/payment-config`'s refusal;
+    - **the emails as RECEIVED:** a template file rendered in a browser is not Gmail's rendering
+      of a sent message.
+  - The screenshots are in the session's scratchpad; the deploy re-check is below.
 
 **Re-verify when:** Mihai says the trials are over.
 - Then the 30 October decision is reactivated explicitly, not by default.

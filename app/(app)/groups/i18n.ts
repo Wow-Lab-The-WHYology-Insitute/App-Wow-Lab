@@ -27,7 +27,8 @@ export const groupsDict: Dictionary = {
   // refreshed tree). Cleared when the row is detected, not on a timer.
   saving_row: { en: "Saving the group for {{name}}…", ro: "Se salvează grupa pentru {{name}}…" },
   empty_no_groups: { en: "No groups visible for your role.", ro: "Nicio grupă vizibilă pentru rolul tău." },
-  empty_no_groups_trainer: { en: "You have no allocated groups yet.", ro: "Nu ai încă nicio grupă alocată." },
+  // §21 on text (2026-12-29): states what the APP holds, not a fact about the world.
+  empty_no_groups_trainer: { en: "You have no groups in the app.", ro: "Nu ai grupe în aplicație." },
   empty_no_match: { en: "No groups match your search or filters.", ro: "Nicio grupă nu corespunde căutării sau filtrelor." },
 
   col_client: { en: "Client", ro: "Client" },
@@ -219,10 +220,14 @@ export const groupsDict: Dictionary = {
   // rename commit itself.
   new_session_button: { en: "+ New workshop", ro: "+ Atelier nou" },
   sessions_heading: { en: "Workshops ({{count}})", ro: "Ateliere ({{count}})" },
-  empty_no_sessions: { en: "No workshops yet.", ro: "Niciun atelier încă." },
+  // §21 on text (2026-12-29): states what the APP holds, not a fact about the world.
+  empty_no_sessions: {
+    en: "No workshops recorded in the app for this group.",
+    ro: "Niciun atelier înregistrat în aplicație pentru această grupă.",
+  },
   empty_no_sessions_trainer: {
-    en: "No workshops allocated to you in this group.",
-    ro: "Niciun atelier alocat ție în această grupă.",
+    en: "No workshops of yours in the app for this group.",
+    ro: "Niciun atelier al tău în aplicație pentru această grupă.",
   },
 
   col_date: { en: "Date", ro: "Data" },
@@ -297,6 +302,18 @@ export const groupsDict: Dictionary = {
   confirmation_future_error: {
     en: "This workshop has not happened yet. You can confirm it on the day.",
     ro: "Atelierul nu a avut loc încă. Îl poți confirma în ziua respectivă.",
+  },
+  // 202612290001 (item 199). Shown INSTEAD of the button on a cancelled
+  // workshop, and the error if a stale page still sends the tap. Both say
+  // what is correct: a workshop that did not take place is cancelled, not
+  // confirmed.
+  confirmation_cancelled: {
+    en: "Cancelled — a workshop that did not take place is not confirmed.",
+    ro: "Anulat — un atelier care nu s-a ținut nu se confirmă.",
+  },
+  confirmation_cancelled_error: {
+    en: "This workshop is cancelled. A workshop that did not take place is cancelled, not confirmed.",
+    ro: "Atelierul este anulat. Un atelier care nu s-a ținut se anulează, nu se confirmă.",
   },
   // The four buckets. `bucket_overdue` is first on the page and empty in every
   // live group today -- it is first so that the day it stops being empty, it
