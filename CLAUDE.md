@@ -23,6 +23,22 @@ is in Romanian; code, comments, commits and this file are in English.
 3. **This file**, for how to run things. It does not restate decisions — those live in the two
    files above and go stale here the moment they do.
 
+## Procedure: a reference in a prompt is checked before it is used
+
+Mihai's rule, 2026-12-31. This is a procedure, not politeness: it was skipped twice and caught
+twice ("item 199 point 1" on 29.12, which was point 5; the hole's date "30.12" on 31.12, which was
+29.12).
+
+1. **Before building anything from a prompt,** look up every item number, point, question number,
+   date and figure it cites. Use the register (`docs/OPEN_ITEMS.md`), git, or the database.
+2. **If one does not match,** the FIRST sentence of the reply gives the correct reference, and
+   says what the prompt said.
+3. **Build from the corrected reference,** and write the correction beside the work in the
+   register, so nobody reads the old number twice.
+4. **If the right reference cannot be found,** say so and ask. Do not pick the nearest match.
+
+This is item 190's rule (a number in a prompt is measured, not trusted) applied to references.
+
 ## Active items right now (update this list as items close or new ones open)
 
 - **Item 163** — the trainer path to first login. Gated on Mihai's own four-condition phone check
@@ -351,6 +367,15 @@ is in Romanian; code, comments, commits and this file are in English.
     list are one list (`owed`). Points 1–2 (swaps) are NOT built.
   - **FOUND, NOT fixed:** `/payroll`'s unconfirmed-slot count includes a cancelled slot. It is a
     calculation, the round's stop condition, and it waits for Mihai.
+  - **2026-12-31, MEASURED AND PROPOSED, NOTHING BUILT:**
+    - **The cause:** `/payroll` never selects `status`. The wrong count is in three places: the
+      summary, "Ateliere în aplicație (n)", and the month-close prompt.
+    - **The month it touches:** wow-lab's October reads 10 unconfirmed, 6 of them vacanta; the
+      true figure is 4 of 16. October is not closed.
+    - **Proposed:** three display forms; my recommendation is its own summary line.
+    - **The full list** of 11 actions a cancelled session still offers or lacks is in the item.
+    - **No screen cancels a session at all.** Question 12 to Anca now carries the hole of
+      29.12: a trainer who travelled for nothing has no path to say so.
 - **Item 200 — register items decided and never done: 149, 5, 153, 21.** 160 and 188 are the
   inverse (done, not marked). A register check is proposed, not built.
 - **Item 196, BUILT 2026-11-17 (`202611170001`) — the guard now covers grade assignments and a

@@ -691,6 +691,28 @@ no way in from the person who knows it happened: `rpc_cancel_session` requires `
 `org.settings.manage`, which no trainer role holds (measured). Building the refusal before knowing
 who records the exception would refuse the one legitimate case.
 
+**THE HOLE THIS LEAVES, open since 2026-12-29, written 2026-12-31 on Mihai's instruction.** It was
+an ACCEPTED consequence of his "no exception" decision in the autonomous round (item 199, BUILT
+2026-12-29), not an oversight.
+- **The date is 29.12, not 30.12.** Mihai's 31.12 message said 30.12. `202612290001` was committed
+  (`bdf3ce0`, 2026-12-29 23:01 +0200) and applied the same evening.
+- **Today, a trainer who travels for nothing has NO path in the application to say so.** Since
+  29.12 they cannot confirm a cancelled workshop, of any category, and they could never cancel.
+- **The only path left is Operations' correction** (`rpc_correct_session_confirmation`, the
+  checkbox on the group page). It deliberately has no cancelled guard.
+- **Measured 2026-12-31, and it narrows that path further: NO screen cancels a session.** No file
+  under `app/`, `lib/` or `components/` calls `rpc_cancel_session`. All 7 cancellations that exist
+  came from outside the app: 6 in wow-lab from a migration (20.10, attributed to
+  `maxdigitalro@gmail.com`) and 1 in Test Org B from the walkthrough setup script (07.12). So
+  "only Operations can cancel", in the question above, is true of the RPC's gate and false of the
+  screens. Recording `scoala_a_anulat_neanuntat` today takes SQL.
+- **The path that does exist is the wrong one.** A workshop nobody cancelled stays `planned`, and
+  its trainer can still confirm it and be paid. The pay is the same amount, because
+  `calculate_session_pay` pays that category like a held workshop. But the record then says the
+  workshop was held. Nobody has done this (0 `scoala_a_anulat_neanuntat` sessions anywhere, and
+  nothing to tell such a confirmation apart). It is named so the answer to this question closes
+  it too.
+
 ---
 
 **4. Grila de evaluare a performanței** — item 23 below. Six points with no confirmed design.
@@ -12028,6 +12050,116 @@ it.**
   - Reported to Mihai; nothing changed.
 - **Also found, not fixed (not in the round's list):** "Înregistrează prezența" on a cancelled
   workshop was not looked at.
+
+**2026-12-31 — MEASURED AND PROPOSED, NOTHING BUILT (Mihai: "măsoară întîi și propune-mi forma,
+nu o alege singur"; "dă-mi lista completă înainte să repari").**
+
+**A. Cancelled sessions today, every organization (measured through `calculate_session_pay`, not
+read from code):**
+
+| Organization | Category | Sessions | Dates | Slots | Pay | Confirmed |
+|---|---|---|---|---|---|---|
+| wow-lab | `vacanta` | 6 | 19.10, 20.10, 21.10 ×4 | 6 principal | 0 | none |
+| Test Org B | `scoala_a_anulat_anuntat` | 1 | 24.11 | 1 principal | 0 | no |
+
+- **No cancelled session carries pay today.** The only category that pays,
+  `scoala_a_anulat_neanuntat`, has 0 sessions. `trainer_indisponibil` and `alt_motiv` also have 0.
+- **The month the wrong count actually touches is wow-lab's October 2026, which is not closed.**
+  It has 22 slots, and 10 read as unconfirmed. **6 of the 10 are the vacanta cancellations.** Under
+  Mihai's rule (count only what can be confirmed), it is 4 of 16. That figure is computed from the
+  data and was NOT rendered, because rendering wow-lab means signing in as a real person. Test Org
+  B's November reads 4 of 6, and the rule makes it 3 of 5.
+
+**B. What `/payroll` does with them today (read from the code; Test Org B's November rendered on
+the deploy, 2026-12-29):**
+- **The cause is one omission.** `payroll/page.tsx` selects the month's sessions without `status`,
+  so the client cannot tell a cancelled slot from a held one. Every place below follows from that.
+- **Summary:** cancelled sessions count in "Ateliere în aplicație luna aceasta (n)". They also
+  count in "x din y sloturi de trainer nu sunt confirmate", and they are listed under
+  NECONFIRMATE.
+- **Per trainer:** the row reads "client · date · neconfirmat", 0,00 lei. A zero adds nothing to
+  any subtotal.
+- **The month-close prompt counts them too**: "{{n}} sloturi de trainer pentru {{month}} nu sunt
+  confirmate. ... un trainer nu este plătit pentru un atelier neconfirmat". For wow-lab's October
+  it would say 10, where the true figure is 4. **This is the second place with the same wrong
+  count**, and it is the one a person reads at the moment of deciding.
+- **A `scoala_a_anulat_neanuntat` slot would be worse than miscounted.** Its pay is greater than 0,
+  so it lands in `pendingBani` ("neconfirmați — încă nu sunt de plată"). It stays there forever:
+  the trainer cannot confirm it (since 29.12), and approval needs a confirmation (item 186's
+  CHECK). It leaves only through Operations' correction, then approval. 0 such sessions today.
+
+**C. The other places that count "unconfirmed", all checked:**
+
+| Place | Affected? | Why |
+|---|---|---|
+| `/payroll` summary count and list | **YES** | B above |
+| `/payroll` "Ateliere în aplicație (n)" | **YES** | it counts sessions, cancelled included |
+| `/payroll` month-close prompt | **YES** | B above |
+| `/payroll` "Approve all" and awaiting-approval line | no | both read confirmed slots only |
+| `/payroll` other months' approval backlog | no | it counts confirmed-unapproved; a cancelled slot reaches it only through Operations' correction |
+| `/payroll` unpriceable count | no | a cancelled slot prices at 0, not NULL |
+| `/payroll` late-cancellations history line | no | a cancellation count, correct by design |
+| `payroll_period_totals` (month-close snapshot) | no, for the count | it snapshots approved amounts only. But a neanuntat amount reaches it only through correction plus approval |
+| `closePayrollPeriod` itself | no | it has no unconfirmed check; the prompt above is the only one |
+| `/my-work` banner and list | no | fixed 2026-12-29 (`owed`) |
+| group page buckets (`needsConfirmation`) | no | it already returned false for a cancelled session |
+
+**D. Proposed forms — Mihai chooses; nothing is built.** Common to all three:
+- the slot leaves the unconfirmed count, numerator AND denominator;
+- it leaves the close prompt's count;
+- it stays on the screen.
+1. **Its own line in the summary**, for example "Anulate luna aceasta: 6 (vacanță)". The
+   per-trainer rows stay, labelled "anulat · {categorie}" instead of "neconfirmat", with their
+   amount. "Ateliere în aplicație (n)" says how many of the n are cancelled. **My recommendation:**
+   it says the one true fact the screen lacks, and adds no bucket for money that is 0 today.
+2. **Its own bucket in the sums**: a fourth subtotal per trainer and per entity, beside approved,
+   confirmed-unapproved and unconfirmed. This is only meaningful once a cancellation carries money,
+   and none does today.
+3. **Shown with its amount, waiting for no confirmation:** the rows only, relabelled, with no
+   summary line. It is the smallest form, but the screen then never states how many were
+   cancelled.
+- **None of the three settles the neanuntat money.** "Without waiting for confirmation" is true of
+  its pay, and false of its approval: under item 186's CHECK it still needs Operations'
+  correction. That half belongs to question 12, not to this display.
+
+**E. Every action a cancelled session still offers — the complete list, before any repair.**
+
+Offered on the group page (both the table row and the mobile card):
+
+| # | Action | Who sees it | Server path | Cancelled checked? |
+|---|---|---|---|---|
+| 1 | **Realocă** (reallocate) | `canManageSessions` | `rpc_update_session_allocation` | **no.** It changes who is on a workshop that did not happen; for neanuntat it moves who is paid. Point 1's swap defect applies here too |
+| 2 | **Înregistrează prezența** | the assigned trainer, past date | `rpc_update_session_attendance` | **no.** It records a child count for a workshop that did not happen |
+| 3 | Confirm (own slot) | assigned trainer | `rpc_confirm_session_attendance` | **yes, since 29.12** — refused, sentence instead of button |
+| 4 | Retrage (clear own confirmation) | assigned trainer, only if confirmed | same RPC | allowed by design: it is the repair. 0 cancelled sessions are confirmed |
+| 5 | Operations' confirmation correction | `canCorrectConfirmation` | `rpc_correct_session_confirmation` | **no, deliberately** (rule A; question 12's only route) |
+| 6 | Lesson plans: add another, delivered toggle, remove, Operations' accept/reject | hidden on a cancelled session UNLESS it already has plans (`groups/[id]/page.tsx`) | `rpc_propose_/decide_/remove_session_lesson_plan`, `rpc_update_session_lesson_plan_delivered` | **no, in all four.** The screen hides the section; a direct `rpc_propose_session_lesson_plan` call works on any cancelled session. 0 plan rows anywhere |
+| 7 | Experiment drive link | everyone | read-only | not an action on the record |
+
+Reachable without a screen:
+
+| # | Action | Server path | Cancelled checked? |
+|---|---|---|---|
+| 8 | Approve pay | `rpc_approve_session_pay` | **no**, but it needs a confirmation, so only after #5 |
+| 9 | Cancel again | `rpc_cancel_session` | yes: `already_cancelled` |
+
+Not offered anywhere:
+
+| # | Action | What happens instead |
+|---|---|---|
+| 10 | **Un-cancel** | No RPC, no screen. A wrong cancellation has no way back in the app |
+| 11 | **Cancel at all** | No screen calls `rpc_cancel_session` (question 12's note, measured 2026-12-31) |
+
+- **What I propose, for Mihai to decide:**
+  - refuse #1 and #2 on a cancelled session, in the RPC and on the screen, the way #3 was done;
+  - refuse #6 in all four RPCs, so the screen's hiding is not the only layer;
+  - leave #4, #5 and #8 as they are;
+  - leave #10 and #11 as gaps for question 12's answer, because they are the same question
+    ("who records what happened").
+- **Measured for #2:** 0 of the 7 cancelled sessions have `attendance_count` set, so a refusal
+  strands no existing number. `rpc_cancel_session` does not clear the count, by its own comment,
+  so if a count was entered before a later cancellation, it stays and is not hidden. What to do
+  with such a count is a separate question, and it has 0 cases today.
 
 **Re-verify when:** anything here is built. Re-run the approved-swap probe; it must refuse, and
 the unapproved swap must clear exactly the swapped slot's confirmation and leave the other slot
