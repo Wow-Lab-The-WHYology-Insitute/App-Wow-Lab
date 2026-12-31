@@ -100,8 +100,8 @@ export const payrollDict: Dictionary = {
     ro: "Niciun atelier înregistrat în aplicație pentru {{month}}.",
   },
   summary_all_confirmed: {
-    en: "Workshops in the app this month: {{n}}. All trainer slots ({{total}}) are confirmed.",
-    ro: "Ateliere în aplicație luna aceasta: {{n}}. Toate sloturile de trainer ({{total}}) sunt confirmate.",
+    en: "Workshops in the app this month, not cancelled: {{n}}. All trainer slots ({{total}}) are confirmed.",
+    ro: "Ateliere neanulate în aplicație luna aceasta: {{n}}. Toate sloturile de trainer ({{total}}) sunt confirmate.",
   },
   // Count in parentheses rather than in the sentence. Romanian has three
   // plural forms (1 / 2-19 / 20+ with "de"), so "{{n}} ateliere" was wrong at
@@ -114,9 +114,32 @@ export const payrollDict: Dictionary = {
   // Found while fixing the pair above (2026-12-29); not in the 2026-12-10
   // inventory.
   summary_sessions_count: {
-    en: "Workshops in the app this month ({{n}})",
-    ro: "Ateliere în aplicație luna aceasta ({{n}})",
+    en: "Workshops in the app this month, not cancelled ({{n}})",
+    ro: "Ateliere neanulate în aplicație luna aceasta ({{n}})",
   },
+  // Item 199, Mihai 2026-12-31 (variant 1): a cancelled workshop leaves the
+  // unconfirmed count, its total and the close prompt -- only what CAN be
+  // confirmed is counted as not confirmed -- but it stays on the screen, on
+  // its own line. Mixed categories are all named ("6 — 4 vacanță, 2 școala a
+  // anulat"), because the first month with two kinds would otherwise hide
+  // the difference that matters: one of them is paid.
+  summary_cancelled: {
+    en: "Cancelled this month: {{n}} — {{list}}",
+    ro: "Anulate luna aceasta: {{n}} — {{list}}",
+  },
+  summary_cancelled_item: { en: "{{n}} {{category}}", ro: "{{n}} {{category}}" },
+  summary_only_cancelled: {
+    en: "No workshops in the app for {{month}} other than cancelled ones.",
+    ro: "Niciun atelier neanulat în aplicație pentru {{month}}.",
+  },
+  // The five categories of 202610200003, named. The two school ones are
+  // split on notice because notice decides pay.
+  cancellation_vacanta: { en: "holiday", ro: "vacanță" },
+  cancellation_scoala_a_anulat_anuntat: { en: "school cancelled, with notice", ro: "școala a anulat, cu anunț" },
+  cancellation_scoala_a_anulat_neanuntat: { en: "school cancelled, no notice", ro: "școala a anulat, fără anunț" },
+  cancellation_trainer_indisponibil: { en: "trainer unavailable", ro: "trainer indisponibil" },
+  cancellation_alt_motiv: { en: "other reason", ro: "alt motiv" },
+  sums_row_cancelled: { en: "cancelled · {{category}}", ro: "anulat · {{category}}" },
   summary_unconfirmed_heading: {
     en: "{{n}} of {{total}} trainer slots are not confirmed",
     ro: "{{n}} din {{total}} sloturi de trainer nu sunt confirmate",

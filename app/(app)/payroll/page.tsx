@@ -34,6 +34,8 @@ type SessionRow = {
   trainer_secundar_approved_amount_bani: number | null;
   duration_minutes: number | null;
   location_tier: string | null;
+  status: string;
+  cancellation_category: string | null;
 };
 type GroupRow = { id: string; client_id: string; language_group: string | null; contract_id: string | null };
 // period_start/period_end/amends_contract_id exist so entity resolution can
@@ -220,7 +222,7 @@ export default async function PayrollPage({
   const { data: sessions } = await supabase
     .from("sessions")
     .select(
-      "id, session_date, group_id, trainer_principal_id, trainer_secundar_id, trainer_principal_confirmed_at, trainer_secundar_confirmed_at, trainer_principal_approved_at, trainer_principal_approved_amount_bani, trainer_secundar_approved_at, trainer_secundar_approved_amount_bani, duration_minutes, location_tier",
+      "id, session_date, group_id, trainer_principal_id, trainer_secundar_id, trainer_principal_confirmed_at, trainer_secundar_confirmed_at, trainer_principal_approved_at, trainer_principal_approved_amount_bani, trainer_secundar_approved_at, trainer_secundar_approved_amount_bani, duration_minutes, location_tier, status, cancellation_category",
     )
     .eq("organization_id", orgId)
     .gte("session_date", from)
@@ -736,6 +738,11 @@ export default async function PayrollPage({
             id: s.id,
             sessionDate: s.session_date,
             clientName,
+            // Item 199 (2026-12-31): without these the client could not tell
+            // a cancelled slot from a held one, and counted it as not
+            // confirmed in three places.
+            cancelled: s.status === "cancelled",
+            cancellationCategory: s.cancellation_category,
             // The invoicing entity, from session -> group -> contract ->
             // legal_entity. A trainer issues one invoice per entity, so this
             // is the outer grouping on the screen. `unlinked` means the

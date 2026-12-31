@@ -460,7 +460,8 @@ export default async function GroupDetailPage({
         // "Choose an experiment" (found on the 2026-12-07 walkthrough, item
         // 212). One that somehow already carries a plan row stays listed, so
         // nothing recorded disappears from the screen; 0 such rows existed
-        // when this was written (2026-12-29).
+        // when this was written (2026-12-29). Listed READ-ONLY since
+        // 202612310001: the database refuses every plan write on it.
         sessions={sessionRows
           .filter((s) => s.status !== "cancelled" || planRows.some((r) => r.session_id === s.id))
           .map((s) => ({
@@ -470,6 +471,7 @@ export default async function GroupDetailPage({
           trainer_secundar_id: s.trainer_secundar_id,
           trainer_principal_name: s.trainerPrincipalName,
           trainer_secundar_name: s.trainerSecundarName,
+          cancelled: s.status === "cancelled",
         }))}
         catalogue={catalogue}
         rows={planRows}

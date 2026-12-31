@@ -713,6 +713,60 @@ an ACCEPTED consequence of his "no exception" decision in the autonomous round (
   nothing to tell such a confirmation apart). It is named so the answer to this question closes
   it too.
 
+**OPERATING GUIDE — for the person who meets the first case (written 2026-12-31, Mihai's
+instruction; 0 such sessions exist, but Anca described the case as recurring).** The final form
+waits for Anca's answer to this question; whatever she answers replaces steps 1–3.
+
+*What happened.* The trainer travelled. The school had not given notice, and the room was empty.
+By Anca's rule the workshop is PAID: `calculate_session_pay` pays `scoala_a_anulat_neanuntat`
+exactly like a held workshop.
+
+*Why the usual path does not work.* Normally the trainer confirms on the group page, and someone
+approves on `/payroll`. Since 2026-12-29 a trainer cannot confirm a cancelled workshop
+(`202612290001`), and approval needs a confirmation (item 186's CHECK). So without the steps
+below, the money sits forever under "neconfirmați — încă nu sunt de plată".
+**Do NOT leave the workshop uncancelled and let the trainer confirm it.** The amount would be the
+same, but the record would say the workshop was held.
+
+*What to do, in order:*
+1. **Cancel it as `scoala_a_anulat_neanuntat`. No screen does this today.**
+   - Ask Mihai for a migration that calls `app.rpc_cancel_session(<id>,
+     'scoala_a_anulat_neanuntat', <note>)`, the same way `202610200005` cancelled the October
+     holidays.
+   - Its header says who decided it, and whose id goes into `cancelled_by` (§19/§23: never someone
+     who did not decide it).
+   - **Check on `/payroll`:** the summary says "Anulate luna aceasta: … școala a anulat, fără
+     anunț". The trainer's row reads "anulat · școala a anulat, fără anunț", with the amount.
+2. **If the slot names the wrong trainer** (not the one who travelled), use **Realocă** on the
+   group page (`sessions.create`). Realocă is deliberately NOT refused on a cancelled workshop, for
+   exactly this step (item 199; decided 2026-12-31).
+3. **Operations' correction.** On the group page, tick the confirmation checkbox for the slot of
+   the trainer who travelled.
+   - **Who can:** someone holding `org.settings.manage` or `finance.operations.*`. Today that is
+     Anca Tanasescu, Anka Orban, Laura Moale, or the owner account (measured 2026-12-31).
+   - **Who cannot:** the trainer on that slot. Their own slot shows the cancelled sentence
+     instead.
+   - **Whose name it records:** `row_history` records Operations as the actor. That is accurate,
+     because Operations recorded it on the trainer's word.
+   - **Check:** the row moves to "confirmat, în așteptarea aprobării".
+4. **Approve it on `/payroll`** ("Aprobă tot", `finance.approvals.approve`): today Anka Orban or
+   Cătălina Moale. The amount is frozen at approval, and the row becomes payable.
+
+*Verified by inducing it, not by reading the code* (2026-12-31, wow-lab, rolled back):
+- a Scoala Germana slot, cancelled `scoala_a_anulat_neanuntat`, priced at **119,00 lei**;
+- the trainer's own confirmation was refused (`session_cancelled`);
+- the correction by the Platform Owner returned `ok`;
+- approval by the Operations Manager test account froze **11.900 bani**;
+- the row stayed `cancelled`.
+
+That path is now point 3 of `db/tests/cancelled_session_assertions_guard.sql`, so a guard added
+to the correction or the approval "for consistency" fails the suite.
+
+*Not checked:* the case where the month is already closed when the cancellation arrives. The
+correction has no month gate, and a cancellation after the close is flagged on "Luni închise".
+What the close snapshot and `/payroll` then show was not induced. Check it before relying on this
+guide in a closed month.
+
 ---
 
 **4. Grila de evaluare a performanței** — item 23 below. Six points with no confirmed design.
@@ -12160,6 +12214,64 @@ Not offered anywhere:
   strands no existing number. `rpc_cancel_session` does not clear the count, by its own comment,
   so if a count was entered before a later cancellation, it stays and is not hidden. What to do
   with such a count is a separate question, and it has 0 cases today.
+
+**DECIDED AND BUILT 2026-12-31 (Mihai, second message of the day; `202612310001`).**
+
+**1. `/payroll`, variant 1 — BUILT.**
+- **The cause, fixed:** the page now selects `status` and `cancellation_category`.
+- **What a cancelled slot leaves:**
+  - the unconfirmed count;
+  - its total;
+  - "Ateliere în aplicație (n)", now "Ateliere neanulate în aplicație luna aceasta (n)";
+  - the close prompt.
+- **Where it stays:**
+  - on its own line: "Anulate luna aceasta: N — …". Mixed categories are all named, per Mihai's
+    addition: "6 — 4 vacanță, 2 școala a anulat, …";
+  - in the sums, labelled "anulat · {categorie}" instead of "neconfirmat".
+- **What does NOT change:**
+  - **Money:** a neanuntat amount still sits under "neconfirmați" until the operating guide's
+    step 3 (question 12).
+  - **The approval list still includes a cancelled slot once Operations has corrected it.** That
+    is the way out, and it must not be filtered.
+- **RENDERED at 390px (local build against the live DB), not computed:**
+  - **wow-lab, October 2026,** as `test+ui-ops@wowlab.dev`, a wow-lab TEST account (Operations
+    Manager). It reads **"4 din 16 sloturi de trainer nu sunt confirmate"** (it read 10) and
+    "Anulate luna aceasta: 6 — vacanță".
+  - **The close prompt,** after one press of "Închide octombrie 2026" and never "Da, închide",
+    reads **"4 sloturi de trainer pentru octombrie 2026 nu sunt confirmate"**. October was checked
+    still open before and after (0 `payroll_periods` rows).
+  - **The same page in EN:** "4 of 16 … Cancelled this month: 6 — holiday".
+  - **Test Org B, November:** "3 din 5", "Anulate luna aceasta: 1 — școala a anulat, cu anunț",
+    and the row "MAX · 24 nov. · anulat · școala a anulat, cu anunț".
+- **NOT rendered:** wow-lab's per-trainer rows. Operations Manager does not see the sums, by
+  design (`canReadPayGrids`). The only wow-lab accounts in auth that do are Mihai's own aliases,
+  and those were not used without asking. The label itself is rendered on Test Org B.
+
+**2. Actions on a cancelled workshop — the five refused, one deliberately not. Each with its
+reason, so nobody "completes" the set in six months:**
+
+| Action | Decision | Reason (Mihai, 2026-12-31) |
+|---|---|---|
+| Înregistrează prezența (`rpc_update_session_attendance`) | **REFUSED**, both directions | A statement about what happened in the room; false on a workshop that did not take place |
+| Propose a plan (`rpc_propose_session_lesson_plan`) | **REFUSED** | Same. The screen already hid it, which protects nothing: items 194 and 208, a third time |
+| Delivered toggle (`rpc_update_session_lesson_plan_delivered`) | **REFUSED**, both values | Same |
+| Remove a plan (`rpc_remove_session_lesson_plan`) | **REFUSED** | Decided with the other three. **Open for Mihai:** removing withdraws a statement rather than making one (the confirmation guard kept its withdrawal open). 0 plan rows exist anywhere, so nothing is stuck today |
+| Reviewer's decision (`rpc_decide_session_lesson_plan`) | **REFUSED** | No review of a plan for a workshop that did not happen |
+| **Realocă (`rpc_update_session_allocation`)** | **NOT REFUSED, on purpose** | It asserts nothing about delivery. It is the one administrative way to correct WHO travelled on a `scoala_a_anulat_neanuntat` workshop; refusing it closes the way out of that case. **The test asserts it still returns ok on a cancelled workshop**, so a "for consistency" refusal fails the suite |
+
+- **Unchanged, and staying that way:** Operations' correction (the exit, question 12); approval
+  (it needs a confirmation already); Retrage (the repair).
+- **The screen:** on a cancelled workshop the attendance button is replaced by "Anulat — la un
+  atelier care nu s-a ținut nu se înregistrează prezența." (rendered on the walkthrough group).
+  The plans section lists a cancelled workshop's existing plans read-only, marked "Anulată".
+- **Test, written first:** `db/tests/cancelled_session_assertions_guard.sql`.
+  - It failed 9 of 16 against the live schema, with its 7 controls and the Realocă check passing.
+  - After the migration: 16/16, and the SABOTAGE (the old attendance body) flips.
+- **The full suite:** 739 passed, 0 failed, 40 files, exit 0 (2026-12-31, with point 3 included).
+- **`npm run build`:** OK. **`tsc --noEmit`:** clean.
+
+**3. The `scoala_a_anulat_neanuntat` trap — the way out is written as an operating guide under
+question 12 above, and induced end to end, not built.**
 
 **Re-verify when:** anything here is built. Re-run the approved-swap probe; it must refuse, and
 the unapproved swap must clear exactly the swapped slot's confirmation and leave the other slot

@@ -53,6 +53,11 @@ type Session = {
   entityId: string | null;
   entityName: string | null;
   entityUnlinked: boolean;
+  // Item 199 (2026-12-31): a cancelled workshop is not counted as "not
+  // confirmed" -- it cannot be confirmed (202612290001) -- but it stays on
+  // the screen, on its own summary line and labelled in the sums.
+  cancelled: boolean;
+  cancellationCategory: string | null;
   principal: SessionSlot | null;
   secundar: SessionSlot | null;
 };
@@ -230,10 +235,49 @@ export function PayrollClient({
       if (s.principal) slots.push({ session: s, slot: s.principal });
       if (s.secundar) slots.push({ session: s, slot: s.secundar });
     }
-    return { sessionCount: monthSessions.length, slots };
+    // Item 199, Mihai 2026-12-31: only what CAN be confirmed is counted as
+    // not confirmed. A cancelled slot leaves the count, its total and the
+    // close prompt, and is shown on its own line instead. `slots` keeps
+    // every slot: the sums below still list a cancelled row (labelled), and
+    // a cancelled slot Operations has corrected to confirmed must still
+    // reach the approval list -- that is the way out of the
+    // scoala_a_anulat_neanuntat case (question 12's operating guide).
+    const heldSessions = monthSessions.filter((s) => !s.cancelled);
+    const cancelledSessions = monthSessions.filter((s) => s.cancelled);
+    const byCategory = new Map<string, number>();
+    for (const s of cancelledSessions) {
+      const key = s.cancellationCategory ?? "";
+      byCategory.set(key, (byCategory.get(key) ?? 0) + 1);
+    }
+    return {
+      sessionCount: heldSessions.length,
+      cancelledCount: cancelledSessions.length,
+      cancelledByCategory: [...byCategory.entries()]
+        .map(([category, n]) => ({ category, n }))
+        .sort((a, b) => b.n - a.n || a.category.localeCompare(b.category)),
+      slots,
+      confirmableSlots: slots.filter(({ session }) => !session.cancelled),
+    };
   }, [sessions]);
 
-  const unconfirmedSlots = monthSlots.slots.filter(({ slot }) => !slot.confirmed);
+  const cancellationLabel = (category: string | null): string => {
+    switch (category) {
+      case "vacanta":
+        return t("cancellation_vacanta");
+      case "scoala_a_anulat_anuntat":
+        return t("cancellation_scoala_a_anulat_anuntat");
+      case "scoala_a_anulat_neanuntat":
+        return t("cancellation_scoala_a_anulat_neanuntat");
+      case "trainer_indisponibil":
+        return t("cancellation_trainer_indisponibil");
+      case "alt_motiv":
+        return t("cancellation_alt_motiv");
+      default:
+        return category ?? "—";
+    }
+  };
+
+  const unconfirmedSlots = monthSlots.confirmableSlots.filter(({ slot }) => !slot.confirmed);
   // Confirmed, but not yet authorized -- item 185/186's new middle state.
   // Not payable (trainerSums below never adds these into payableBani) and
   // not "pending" in the old sense (the trainer DID confirm); this is
@@ -337,6 +381,8 @@ export function PayrollClient({
           sessionDate: string;
           confirmed: boolean;
           approved: boolean;
+          cancelled: boolean;
+          cancellationCategory: string | null;
           bani: number | null;
           reasonCode: string | null;
           errorText: string | null;
@@ -369,6 +415,8 @@ export function PayrollClient({
         sessionDate: session.sessionDate,
         confirmed: slot.confirmed,
         approved: slot.approved,
+        cancelled: session.cancelled,
+        cancellationCategory: session.cancellationCategory,
         bani: slot.bani,
         reasonCode: slot.reasonCode,
         errorText: slot.errorText,
@@ -616,6 +664,10 @@ export function PayrollClient({
           entityId: null,
           entityName: null,
           entityUnlinked: false,
+          // Only read by the summary counts, which this synthetic row never
+          // reaches; the unpriceable list carries no status.
+          cancelled: false,
+          cancellationCategory: null,
           principal: null,
           secundar: null,
         };
@@ -708,16 +760,20 @@ export function PayrollClient({
 
         <div className="mt-4">
           {monthSlots.sessionCount === 0 ? (
-            <p className="font-body text-muted text-sm">{t("summary_no_sessions", { month: monthLabel })}</p>
+            <p className="font-body text-muted text-sm">
+              {monthSlots.cancelledCount === 0
+                ? t("summary_no_sessions", { month: monthLabel })
+                : t("summary_only_cancelled", { month: monthLabel })}
+            </p>
           ) : unconfirmedSlots.length === 0 ? (
             <p className="font-body text-muted text-sm">
-              {t("summary_all_confirmed", { n: monthSlots.sessionCount, total: monthSlots.slots.length })}
+              {t("summary_all_confirmed", { n: monthSlots.sessionCount, total: monthSlots.confirmableSlots.length })}
             </p>
           ) : (
             <div className="flex flex-col gap-3 rounded-2xl border border-orange-200 bg-orange-50 px-5 py-4">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <span className="font-body text-sm font-semibold text-orange-800">
-                  {t("summary_unconfirmed_heading", { n: unconfirmedSlots.length, total: monthSlots.slots.length })}
+                  {t("summary_unconfirmed_heading", { n: unconfirmedSlots.length, total: monthSlots.confirmableSlots.length })}
                 </span>
                 <span className="font-body text-xs text-orange-700">
                   {t("summary_sessions_count", { n: monthSlots.sessionCount })}
@@ -742,6 +798,20 @@ export function PayrollClient({
                 </ul>
               </div>
             </div>
+          )}
+
+          {monthSlots.cancelledCount > 0 && (
+            <p className="font-body text-muted mt-2 text-sm">
+              {t("summary_cancelled", {
+                n: monthSlots.cancelledCount,
+                list:
+                  monthSlots.cancelledByCategory.length === 1
+                    ? cancellationLabel(monthSlots.cancelledByCategory[0].category || null)
+                    : monthSlots.cancelledByCategory
+                        .map(({ category, n }) => t("summary_cancelled_item", { n, category: cancellationLabel(category || null) }))
+                        .join(", "),
+              })}
+            </p>
           )}
 
           {/* Item 185/186 (2026-11-09): confirmed is not payable on its
@@ -1114,9 +1184,12 @@ export function PayrollClient({
                     >
                       <span className="text-muted">
                         {row.clientName} · {formatShortDate(row.sessionDate, locale)}
-                        {!row.confirmed && (
+                        {row.cancelled && !row.confirmed ? (
+                          // Item 199: not "neconfirmat" -- it cannot be confirmed.
+                          <span className="text-muted"> · {t("sums_row_cancelled", { category: cancellationLabel(row.cancellationCategory) })}</span>
+                        ) : !row.confirmed ? (
                           <span className="text-orange-700"> · {t("sums_row_unconfirmed")}</span>
-                        )}
+                        ) : null}
                         {row.confirmed && !row.approved && (
                           <span className="text-amber-700"> · {t("sums_row_awaiting_approval")}</span>
                         )}

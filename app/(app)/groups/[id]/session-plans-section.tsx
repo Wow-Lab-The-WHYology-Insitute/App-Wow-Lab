@@ -42,6 +42,10 @@ export type PlanSession = {
   trainer_secundar_id: string | null;
   trainer_principal_name: string | null;
   trainer_secundar_name: string | null;
+  // A cancelled workshop's existing plan rows are shown read-only: the
+  // database refuses every plan write on one (202612310001, item 199), so
+  // offering a button would only produce a refusal.
+  cancelled: boolean;
 };
 
 // Accent- and case-insensitive. Deliberately done here rather than in SQL: the
@@ -92,7 +96,10 @@ export function SessionPlansSection({
         <ul className="flex flex-col gap-5">
           {sessions.map((s) => (
             <li key={s.id} className="border-b border-black/5 pb-5 last:border-0 last:pb-0">
-              <p className="font-body text-ink mb-3 text-sm font-bold">{s.session_date}</p>
+              <p className="font-body text-ink mb-3 text-sm font-bold">
+                {s.session_date}
+                {s.cancelled && <span className="text-muted font-normal"> · {t("session_status_cancelled")}</span>}
+              </p>
               <div className="flex flex-col gap-3">
                 {([
                   ["principal", s.trainer_principal_id, s.trainer_principal_name] as const,
@@ -108,8 +115,8 @@ export function SessionPlansSection({
                     rows={trainerId ? rowsFor(s.id, trainerId) : []}
                     planById={planById}
                     catalogue={catalogue}
-                    isMine={trainerId !== null && trainerId === viewerId}
-                    canValidate={canValidate}
+                    isMine={!s.cancelled && trainerId !== null && trainerId === viewerId}
+                    canValidate={!s.cancelled && canValidate}
                   />
                 ))}
               </div>

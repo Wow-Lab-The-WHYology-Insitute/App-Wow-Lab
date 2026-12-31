@@ -32,6 +32,12 @@ export const SESSION_CONFIRMATION_FUTURE_ERROR =
 export const SESSION_CONFIRMATION_CANCELLED_ERROR =
   "This workshop is cancelled. A workshop that did not take place is cancelled, not confirmed.";
 
+// 202612310001 (OPEN_ITEMS item 199): attendance and the four lesson-plan
+// writes on a cancelled workshop. One sentinel for all five, because the
+// fact is the same: nothing is recorded about a room that did not happen.
+export const SESSION_CANCELLED_WRITE_ERROR =
+  "This workshop is cancelled. Attendance and lesson plans are not recorded on a workshop that did not take place.";
+
 // 202610280001's return code on app.rpc_update_session_attendance. Same
 // wording shape as SESSION_CONFIRMATION_FUTURE_ERROR, but its own sentinel
 // -- "record attendance" and "confirm" are different acts with different

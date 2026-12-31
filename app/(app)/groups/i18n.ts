@@ -370,6 +370,17 @@ export const groupsDict: Dictionary = {
     en: "Not yet — you can record attendance on the day.",
     ro: "Încă nu — poți înregistra prezența în ziua atelierului.",
   },
+  // 202612310001 (item 199): on a cancelled workshop the sentence replaces
+  // the "record attendance" button, and the database refuses the write in
+  // both directions. Says what is true, not which rule fired.
+  attendance_cancelled: {
+    en: "Cancelled — attendance is not recorded for a workshop that did not take place.",
+    ro: "Anulat — la un atelier care nu s-a ținut nu se înregistrează prezența.",
+  },
+  attendance_cancelled_error: {
+    en: "This workshop is cancelled. Attendance and lesson plans are not recorded on a workshop that did not take place.",
+    ro: "Atelierul este anulat. La un atelier care nu s-a ținut nu se înregistrează prezența și nici planul de lecție.",
+  },
   attendance_future_error: {
     en: "This workshop has not happened yet. You can record attendance on the day.",
     ro: "Atelierul nu a avut loc încă. Poți înregistra prezența în ziua respectivă.",

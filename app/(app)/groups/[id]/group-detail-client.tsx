@@ -16,6 +16,7 @@ import {
   SESSION_CONFIRMATION_NOT_ASSIGNED_ERROR,
   SESSION_CONFIRMATION_FUTURE_ERROR,
   SESSION_CONFIRMATION_CANCELLED_ERROR,
+  SESSION_CANCELLED_WRITE_ERROR,
   SESSION_ATTENDANCE_FUTURE_ERROR,
 } from "../session-write-errors";
 
@@ -252,6 +253,8 @@ export function GroupDetailClient({
             setError(t("confirmation_not_assigned_error"));
           } else if (result.error === SESSION_ATTENDANCE_FUTURE_ERROR) {
             setError(t("attendance_future_error"));
+          } else if (result.error === SESSION_CANCELLED_WRITE_ERROR) {
+            setError(t("attendance_cancelled_error"));
           } else {
             setError(result.error);
           }
@@ -1038,6 +1041,10 @@ function SessionTableRow({
                     {t("cancel")}
                   </button>
                 </>
+              ) : session.status === "cancelled" ? (
+                // 202612310001 (item 199): refused by the database in both
+                // directions, so said instead of offered, like isFuture below.
+                <span className="text-muted shrink-0 text-xs italic">{t("attendance_cancelled")}</span>
               ) : isFuture ? (
                 // Same guard as 202610280001's RPC, said instead of offered:
                 // a disabled button teaches nothing on being tapped, a
@@ -1236,7 +1243,9 @@ function SessionCard({
               </button>
             )}
             {canEditAttendance && !isSavingAttendance && (
-              isFuture ? (
+              session.status === "cancelled" ? (
+                <p className="font-body text-muted text-xs italic">{t("attendance_cancelled")}</p>
+              ) : isFuture ? (
                 <p className="font-body text-muted text-xs italic">{t("attendance_not_yet")}</p>
               ) : (
                 <button

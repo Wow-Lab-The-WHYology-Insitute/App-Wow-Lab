@@ -6,6 +6,7 @@ import { checkCapability } from "@/lib/capabilities";
 import {
   SESSION_CONFIRMATION_FUTURE_ERROR,
   SESSION_CONFIRMATION_CANCELLED_ERROR,
+  SESSION_CANCELLED_WRITE_ERROR,
   SESSION_CONFIRMATION_MONTH_CLOSED_ERROR,
   SESSION_ATTENDANCE_MONTH_CLOSED_ERROR,
   SESSION_ATTENDANCE_FUTURE_ERROR,
@@ -476,6 +477,9 @@ export async function updateSessionAttendance(
   if (error) {
     return { ok: false, error: error.message };
   }
+  if (data === "session_cancelled") {
+    return { ok: false, error: SESSION_CANCELLED_WRITE_ERROR };
+  }
   if (data === "not_found") {
     return { ok: false, error: "Workshop not found, or not visible to your role." };
   }
@@ -661,6 +665,9 @@ export async function proposeSessionLessonPlan(
   if (error) {
     return { ok: false, error: error.message };
   }
+  if (data === "session_cancelled") {
+    return { ok: false, error: SESSION_CANCELLED_WRITE_ERROR };
+  }
   if (data === "not_found") {
     return { ok: false, error: "Workshop not found, or not visible to your role." };
   }
@@ -697,6 +704,9 @@ export async function decideSessionLessonPlan(
 
   if (error) {
     return { ok: false, error: error.message };
+  }
+  if (data === "session_cancelled") {
+    return { ok: false, error: SESSION_CANCELLED_WRITE_ERROR };
   }
   if (data === "not_found") {
     return { ok: false, error: "That proposal no longer exists." };
@@ -757,6 +767,9 @@ export async function removeSessionLessonPlan(groupId: string, rowId: string): P
   if (error) {
     return { ok: false, error: error.message };
   }
+  if (data === "session_cancelled") {
+    return { ok: false, error: SESSION_CANCELLED_WRITE_ERROR };
+  }
   if (data === "not_found") {
     return { ok: false, error: "That proposal no longer exists." };
   }
@@ -785,6 +798,9 @@ export async function updateSessionLessonPlanDelivered(
 
   if (error) {
     return { ok: false, error: error.message };
+  }
+  if (data === "session_cancelled") {
+    return { ok: false, error: SESSION_CANCELLED_WRITE_ERROR };
   }
   if (data === "not_found") {
     return { ok: false, error: "That proposal no longer exists." };

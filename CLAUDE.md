@@ -39,6 +39,29 @@ twice ("item 199 point 1" on 29.12, which was point 5; the hole's date "30.12" o
 
 This is item 190's rule (a number in a prompt is measured, not trusted) applied to references.
 
+## Operating guide: the first "school cancelled without notice" case
+
+The trainer travelled, the room was empty, and the school had not given notice. By Anca's rule
+the workshop is paid. The full guide, with what to check at each step, is under question 12 in
+`docs/OPEN_ITEMS.md`. Its final form waits for Anca's answer to question 12.
+
+- **Why the usual path fails:** since 29.12 a trainer cannot confirm a cancelled workshop, and
+  approval needs a confirmation. So the money would sit forever as "neconfirmați".
+- **Never** leave the workshop uncancelled so the trainer can confirm it. The amount is the same,
+  but the record would say the workshop was held.
+
+1. **Cancel it as `scoala_a_anulat_neanuntat`.** No screen does this: it is a migration calling
+   `app.rpc_cancel_session`, with a header naming who decided it (§19/§23).
+2. **If the slot names the wrong trainer,** use Realocă on the group page.
+3. **Operations ticks the confirmation-correction checkbox** on the group page, for the trainer
+   who travelled.
+   - It needs `org.settings.manage` or `finance.operations.*`.
+   - It is never done by that trainer themselves.
+4. **Approve it on `/payroll`** (`finance.approvals.approve`). The amount is frozen there.
+
+Induced end to end on 2026-12-31 and rolled back: 119,00 lei frozen at approval, with the row
+still cancelled. The path is guarded by `db/tests/cancelled_session_assertions_guard.sql` point 3.
+
 ## Active items right now (update this list as items close or new ones open)
 
 - **Item 163** — the trainer path to first login. Gated on Mihai's own four-condition phone check
@@ -376,6 +399,15 @@ This is item 190's rule (a number in a prompt is measured, not trusted) applied 
     - **The full list** of 11 actions a cancelled session still offers or lacks is in the item.
     - **No screen cancels a session at all.** Question 12 to Anca now carries the hole of
       29.12: a trainer who travelled for nothing has no path to say so.
+  - **BUILT 2026-12-31 (`202612310001`, Mihai's decisions):**
+    - **`/payroll`, variant 1.** A cancelled slot leaves the unconfirmed count, its total and the
+      close prompt, and it stays on its own line, with every category named. Rendered: wow-lab's
+      October reads 4 of 16, where it read 10.
+    - **Refused on a cancelled workshop:** attendance and the four lesson-plan functions.
+    - **Realocă is NOT refused, on purpose:** it is the way to correct who travelled. The test
+      asserts it stays open. The reasons for every action are in item 199's table. Read it
+      before "completing" the set.
+
 - **Item 200 — register items decided and never done: 149, 5, 153, 21.** 160 and 188 are the
   inverse (done, not marked). A register check is proposed, not built.
 - **Item 196, BUILT 2026-11-17 (`202611170001`) — the guard now covers grade assignments and a

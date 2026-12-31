@@ -26,6 +26,9 @@
    "expected",
    "pass"
   ],
+  "01798a29d508488a11d05f25abddf35cd71abe00717e30d207f1247a565b3297": [
+   "set_config"
+  ],
   "0193d9c8bd610449cf1a22bf85286b91255c44171c83e6064db67c406aebc669": [
    "set_config"
   ],
@@ -33,6 +36,9 @@
    "set_config"
   ],
   "0261d419fdea8200ce928916159cc6b1ff376c052f7521fb64332835dd7974a6": [
+   "set_config"
+  ],
+  "02d0d727d3c832e6088a7f58cbe3b5582ed886e56ee3e4d4e17ab227c61b5e32": [
    "set_config"
   ],
   "03d2f42b3528d2c2b761423b9bbf19b33d187b924c98895c6cafae5560f70ec0": [
@@ -322,7 +328,16 @@
   "1eb215fcf04df5ddf97e09977162cd42623a9d7c66457abfb7b4b1a6511e7c80": [
    "set_config"
   ],
+  "1eb890c9697b22b22d55dd6c421ec90110566c8eab1d4b066ed0e6c94ba9a912": [
+   "set_config"
+  ],
   "1f79eca6c67d78d3112298691a9b2f1210b37493de649c76d875b854988b9c2d": [
+   "actual",
+   "check_name",
+   "expected",
+   "pass"
+  ],
+  "1f91ac9c1b9915b9a1e36d61ec86f642c7f05a173e06c7c158f9ff77376867d2": [
    "actual",
    "check_name",
    "expected",
@@ -358,6 +373,9 @@
   "23442053a405b3465c883ed8e140aa1bff77461fb9f8fb734a6131ca1e44d449": [
    "set_config"
   ],
+  "2425d446993f953b87e0a3e672a27b0b03920b4c102a3abeab812872d35533f1": [
+   "set_config"
+  ],
   "24539939ad8413a99ae3533c541a90a19057ff1abb8f36aac7f96fed3cf28b73": [
    "set_config"
   ],
@@ -388,7 +406,13 @@
   "27605b39e858e3df7271d578d88980a557587bd150ebc606651b30414b5d0425": [
    "set_config"
   ],
+  "27fa02031610277cb53ee875a3dea301df74648be82130657cef8238158b854c": [
+   "set_config"
+  ],
   "28484dc1445384830296e23f044f9621f4a78bfdb806950209b36259bbd24df2": [
+   "set_config"
+  ],
+  "28a1216b60d330877f695bfb4ba86edc5e7e30e13f6f197368dfc0707c32a996": [
    "set_config"
   ],
   "2904f34e29745db47b11b6861d114f0447ac9bc376960cc8bb28d682d3a2ae78": [
@@ -407,6 +431,9 @@
    "set_config"
   ],
   "29a5b949b6016fe4678558e634f4a58776266e424e43ad8543d8e79a98a6c938": [
+   "set_config"
+  ],
+  "2a047cc8b1b56665bb20693d8bb96b29470f2c65763c843633b4f51f2bb549f6": [
    "set_config"
   ],
   "2a1df43856ce8a0aa2c8587ebbd8ac021bfaa8ee688b1d21a21485a79e39cb7a": [
@@ -457,6 +484,9 @@
    "expected",
    "pass"
   ],
+  "3066a8fbd2c9f2ce59f296508e11f451a4879b59996ca04173b75b89d71d4f95": [
+   "set_config"
+  ],
   "30875ccdb8e4ef13111bf3ef3ba2f469cf24b3ec3a52cb34e0be03aaccf0bc24": [
    "set_config"
   ],
@@ -475,6 +505,9 @@
   "319586a7bd1b51016bdc5a580ccf1d853a4c2b61d5e66e6624b0fc59d0d73a56": [
    "set_config"
   ],
+  "320452e48ce529143fc1788afc7c6ab3115c3c7a0f02b947750554045bfd73cb": [
+   "set_config"
+  ],
   "32062d37e7d01714bbc24562a92baba0ec38d90e9350bffc3f42df1fdcf24c73": [
    "set_config"
   ],
@@ -488,6 +521,9 @@
    "pass"
   ],
   "32a0e9c455d31b64b135254df77bcaea3cd599304c9f34ad0dc5c771bd440806": [
+   "set_config"
+  ],
+  "32b39d96cac8d0957013b1d426d3385ab7618387de33a883bd66e0d552f4c573": [
    "set_config"
   ],
   "3364ac266d06451252b8435859b002e7211005c780c87da4dd7029d33546934d": [
@@ -632,10 +668,16 @@
   "42e47018d2890f71e68e65a9865de105ec27b8fa63eab353429d1d77df5ef7e6": [
    "set_config"
   ],
+  "43258870a05ac1af7dc92a1514d0d2ae79c6ca042c4716c5f0e9f81437d58827": [
+   "set_config"
+  ],
   "44388306c9ac052eb902fad8751ea146879cc783778197ade6f8f422627399c9": [
    "set_config"
   ],
   "4442caf39137ec63f035016ad43a79847a0f62c6d8a0c3f380f1d4b87769b20f": [
+   "set_config"
+  ],
+  "451dfcc130891dd6749f789535102491886699b61d7d60a1a5c6b5c1a4fc14cb": [
    "set_config"
   ],
   "4570f57cb5697b4f642763a33e487e99cd0d087e2a999ac1734dca4c014580f9": [
@@ -646,6 +688,12 @@
   ],
   "4576b5939368c1b21172fe06b4e1aa19ac10645bc4bf349a66d336697353656e": [
    "set_config"
+  ],
+  "4598991c2b2d32c1b34e5c9a949e27d519d94aae453a42019d1cc3e133cb7fd0": [
+   "actual",
+   "check_name",
+   "expected",
+   "pass"
   ],
   "45a94f7d5d260b02a6e8a6ccec621c159b3767f9642e67a246b5b79d9c123e08": [
    "set_config"
@@ -887,6 +935,9 @@
    "expected",
    "pass"
   ],
+  "5894841737c5c02c91afc240d5f32e6bab0a0a8c83911e6b277af417a3c71d1d": [
+   "set_config"
+  ],
   "595bdd3e92e8630b1ddbdbf9b98ff5f58ffac5c5b4f4a564933edb7315ef202f": [
    "set_config"
   ],
@@ -932,6 +983,9 @@
   "5bc47b1b99b9368227180d99d3f31bab61f65d1b33ae3427f3d1d6e51d9b7eba": [
    "set_config"
   ],
+  "5bed898bd58a6c750bd37e6134685853981c78a1581701af58a2b894a87fa181": [
+   "set_config"
+  ],
   "5c90d9e81bd8b03e0f7d7531986ca39bda6c7bf9bc4fce2a7e5208c54dabd1b7": [
    "set_config"
   ],
@@ -939,6 +993,9 @@
    "set_config"
   ],
   "5cd6fd97a0a6fa30e3b97288dd154bba68fbe8a188ce85c9afa684b3f5d3c182": [
+   "set_config"
+  ],
+  "5cf6fa3a142a5e576fc209405b41284c7551feb81abc3c48ab8e274e6ef59905": [
    "set_config"
   ],
   "5d460a7d03ff2e30e1abbe9307fddc13759df7a6d61424412d6cc7d382f8de22": [
@@ -991,6 +1048,9 @@
   "61cb255e0e1755b7a8bea864f8d4a603c4a97699cfd575626d79a9325530ecc6": [
    "set_config"
   ],
+  "61faa4cb8fffef58cb02fca3eda031572f539bf52bd1e92235f587bc6b71d482": [
+   "set_config"
+  ],
   "62141908dfd8f613e3d690049d91b154e3bd2f507888d37c8abed9bb0724175c": [
    "actual",
    "check_name",
@@ -1032,6 +1092,9 @@
    "pass"
   ],
   "65c508bd3ea616fde145cecff92eb2f4977355659b9457fbdbd5c2b847c535a2": [
+   "set_config"
+  ],
+  "65e6dcbf8b7ea66da7011e34b80542ee875b81ec23a10b905d3730060cfd7bf7": [
    "set_config"
   ],
   "6619d1bf2b5ec37fe628a288cea00d66aad8d8d53a7abc469b2fae18d240acef": [
@@ -1134,6 +1197,9 @@
   "6aae93f6a864bb75e824dd2cee93beabc60e72f514480d3dcd761d72192822ae": [
    "set_config"
   ],
+  "6b8a2e0feba539f6f6a5a33f1f6bc8851f8debb020b5e57379c7b334d2e17bd0": [
+   "set_config"
+  ],
   "6b9097fb14e6c4d535b9c00e4fd0650cc0658a8f9a37882998af6eb1234831ca": [
    "actual",
    "check_name",
@@ -1157,6 +1223,9 @@
    "check_name",
    "expected",
    "pass"
+  ],
+  "6d7f637f3ef20cb49163fb9e5bf11f39dbe0694951da0547c4ef3b5b9ee22b90": [
+   "set_config"
   ],
   "6db116f89cbec7ff49c5f1f70fb10b66872f3306df74d56918e7488ed404fe68": [
    "set_config"
@@ -1259,6 +1328,9 @@
   "737f9566bd8c185477b0531fe31a30759d9517a01a2829735cd4fb2ef873960d": [
    "rpc_propose_session_lesson_plan"
   ],
+  "73875fb0831deb6ab4c1c782a1c859356e4d9a46947e1e901867009b4696253e": [
+   "set_config"
+  ],
   "73e64a20adb55af0e4137605fb79d4bad90cf339c42205268afcc624e86b3e8a": [
    "set_config"
   ],
@@ -1310,6 +1382,9 @@
    "expected",
    "pass"
   ],
+  "776a75b120fb8dfe9346244f1ce495a2f39b4e7c491f2a2133622048ab98f1ea": [
+   "set_config"
+  ],
   "784deb5dd3dba85697bd9e6fbafecca2e8895d25e5eea9f08316647c9c619459": [
    "set_config"
   ],
@@ -1317,6 +1392,9 @@
    "set_config"
   ],
   "799d5be257d9c2ec3a411e266c941ed8cf933f2ca0eee14afac8a5e3fe61bd50": [
+   "set_config"
+  ],
+  "79b48a50791a3dba0e9f1ee2c1a4d65b60c60027ad2d52d259d88b4f8336dca6": [
    "set_config"
   ],
   "79bc801682c30bcdb28c33682fbef11f8ceb57d57d5c8d9927e8348bd5615009": [
@@ -1355,6 +1433,9 @@
   "7c2ba08d9a794cae01424d4c9a6ab1a6c8ac2cd208266b456b8fd3d0bf7b35fd": [
    "check_name",
    "pass"
+  ],
+  "7c7d292486bb75c73f2e0cc33f57487442b3c598a81f0145aaa2fb159d0bbb48": [
+   "set_config"
   ],
   "7c94663c544d08702dde5ec2d4920d9bab4ce1454e2a154bd2971bea66114506": [
    "set_config"
@@ -1515,6 +1596,9 @@
    "check_name",
    "pass"
   ],
+  "8624cbeb7c72611cbea20711d6f942135c99adaeebba8509c5331b3ce31b023b": [
+   "set_config"
+  ],
   "86901f306d634fb37d6564a1abc1f85bf5e00711942f2711031560ef89cb79ea": [
    "actual",
    "check_name",
@@ -1522,6 +1606,9 @@
    "pass"
   ],
   "87212eda438526da156bf256083a32ddd90cd88362ab3073a3dd57849cff1f50": [
+   "set_config"
+  ],
+  "8722b4af3f97d28b553ef376496dee617a5c4b68b985506c36b4e77d1e954302": [
    "set_config"
   ],
   "878e658337d0df2a4e9b5a7069bd292d55cc9d00ef21dbdb82366227b8082411": [
@@ -1715,6 +1802,12 @@
   "9bcbd6c9ac640efc26518d1b53afa0b882f114c9dbecb7b44219929df634fe6c": [
    "set_config"
   ],
+  "9c058519ec96088ce0ca9ec1e8e59522d133b66c57672b8eced4a50c93a63e50": [
+   "actual",
+   "check_name",
+   "expected",
+   "pass"
+  ],
   "9c84835dbad70712c8cf7e4f8dbcc414f4b2765fc4fa64618d6a680cfe5c945e": [
    "set_config"
   ],
@@ -1777,6 +1870,9 @@
    "check_name",
    "expected",
    "pass"
+  ],
+  "a0aa4dced6e0882a59825a25b1d9a3ee14b6fbf3e1753e126db04e56c462d68b": [
+   "set_config"
   ],
   "a0b770e339423ae72d42137c21fda149ba4e9c4c8658ce174b4d69c45c12f824": [
    "actual",
@@ -1959,6 +2055,9 @@
   "ae1827c00286b206c51a33ea03be7942cf6a7e6716f45ce88e816cc86aed1d4c": [
    "set_config"
   ],
+  "ae4cd6904cb10c591dc2cc9267299c0b484230c52e44847eca1d5bdd5fa6e62e": [
+   "set_config"
+  ],
   "ae8ddc1f1eeea4c9d1c76a612c8648ba5fceddf02fe7e6579114fa62a8e73b3e": [
    "set_config"
   ],
@@ -2052,6 +2151,12 @@
   "b6c4d18229b836c4260c69fce8e8d281851b2835ec2a79c1ec48e671f7c9c398": [
    "set_config"
   ],
+  "b6dba4840ac0e0ba3c61ac0c9168834e3c173523403e0518ea51b09e3e7877a6": [
+   "set_config"
+  ],
+  "b6ec9be15871716a587badb29814de639de75ad8dd028f53241c615e5297c78f": [
+   "set_config"
+  ],
   "b70ea2513f0fb66cccec353bd845a17083e054ac7357a0c0cebdc15b3c839c8a": [
    "actual",
    "check_name",
@@ -2118,6 +2223,9 @@
    "check_name",
    "expected",
    "pass"
+  ],
+  "bcf8fdc11c42a0f30148ad07873fc94735e7bb0089e4fd9c0ba7651a8dce8833": [
+   "set_config"
   ],
   "bd135b5235e3a910165b5ff23ca85a03227166cd9bfa5e641cf20f8532048807": [
    "set_config"
@@ -2221,10 +2329,16 @@
   "c732f778ee488d48d298f06f6db3172121994f73c5d328c2e9f1fd0491666e0d": [
    "set_config"
   ],
+  "c7b634221f521c53917db0b67ced424f4bfce23b800e1ee972d771a31a30feb3": [
+   "set_config"
+  ],
   "c7fb23779e0ef2af4e51d29437f24c5e009f0437c07b9787f9eaf563316bc0ba": [
    "check_name",
    "detail",
    "pass"
+  ],
+  "c89744857646f489039262a44ca11bcac1b73c1075b1103f9bd022f3840b2352": [
+   "set_config"
   ],
   "c90aac1cf967865f3bdb60d872cbd8ef58c6d7a96619dcdd90f994a2be9731ab": [
    "set_config"
@@ -2252,6 +2366,9 @@
    "check_name",
    "expected",
    "pass"
+  ],
+  "cc9c8b13077e633b4584087c76c24c0ef48eacb0c6e8fa328afd21271549ca81": [
+   "set_config"
   ],
   "ccf0934addd45b190f30e6d1831164d1db5bcdc1e2fdcbabc3ed7768a607c18c": [
    "actual",
@@ -2292,6 +2409,9 @@
   "ce385c4d3de8a5c8ebff1b60ba83dbffceade7962ae3847c162231975461febe": [
    "set_config"
   ],
+  "ce71496e453631c16d1e534b02d1d1aa0b56c9fe093a88c976a2b8080b6a427b": [
+   "set_config"
+  ],
   "cecf238b727fd4c42731ba329f103783aa3657f9bff43e21cace3df9078876fd": [
    "set_config"
   ],
@@ -2300,6 +2420,9 @@
    "check_name",
    "expected",
    "pass"
+  ],
+  "cefdb442afffc9af7df2fb71aaf2ba4a43d098efc78f215405e776c1ec4c0bd9": [
+   "set_config"
   ],
   "cf9a2563b3f819e800e5b799eea92740680720708231a7bea74ba3ab83bc0078": [
    "actual",
@@ -2355,6 +2478,9 @@
   "d3c62e810195a1f5969ede6bae717a24cd3145dc8e89a938ada455fec0eb3730": [
    "set_config"
   ],
+  "d3dacf298917dab40a5dff544a8a4d4c0edf7b3c7614a5890798c587b88c744a": [
+   "set_config"
+  ],
   "d3ff21a22239d57f80e880839ea5a7d26f59fbcf5034dd0c735a5c13eab690a2": [
    "set_config"
   ],
@@ -2400,6 +2526,9 @@
   "d8fb7a315fcd31d6da387b5a6beccf08b8856e72740277d7b5e96e5167b35819": [
    "set_config"
   ],
+  "d8fd2214ea009bf609b87eb63bcddeffb9102fabf07e58c00d3855a8911daba8": [
+   "set_config"
+  ],
   "d9056dfdd08f1b7a5f168daf536596a75126d96342d47871a0438f75b07be842": [
    "set_config"
   ],
@@ -2431,6 +2560,9 @@
    "set_config"
   ],
   "de577c9cbba6600abde42a8917eb7830ebaddd026678a17407d74b600e7a390b": [
+   "set_config"
+  ],
+  "de6b088b1b9e60172b74204b5d31cd56f182d102b63a435ebd771c2969498df4": [
    "set_config"
   ],
   "df6faf91ea0517f75e9f3947a1e0541dcba1fe963bbd1861afb25c14e99056c0": [
@@ -2482,6 +2614,9 @@
   "e3047fa734fde4d5b94ffa2cec8891b52e202adc82e01118d945b49e30a6b82c": [
    "check_name",
    "pass"
+  ],
+  "e317fc28e4b2f63ba034e4a8ff97dc00c0e8a24e3d32bd69771944692983676c": [
+   "rpc_cancel_session"
   ],
   "e356358d875e3190f37460fd0693057453ab60e0496b184ecbd900201e1cce5c": [
    "set_config"
@@ -2587,6 +2722,9 @@
    "check_name",
    "expected",
    "pass"
+  ],
+  "eb93934c86b4e3be2d32503c6f02b2f541fe8c39fdcb52c91267a9ec2976a19c": [
+   "set_config"
   ],
   "ebc82057bd04f46eaf3da18259ac6c6ccd3561744a69196ddd3296efd6479f43": [
    "set_config"
@@ -2725,6 +2863,9 @@
    "check_name",
    "expected",
    "pass"
+  ],
+  "f492c506a99a33ed58cb8122fcdc0c6331bf9667246025743c75d1c4b7f0375f": [
+   "set_config"
   ],
   "f522f1e7c092ca8a5c740ac055583f0b00ef2fb2ae8f55d5c9a6d46ac4e6c250": [
    "set_config"
